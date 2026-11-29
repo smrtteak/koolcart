@@ -138,16 +138,16 @@ export default function Storefront() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="min-w-0 space-y-7">
         <Hero shopName={shop?.shopName} onAsk={ask} />
         <Ticker sales={shop?.recent ?? []} now={now} />
 
         {listings.length > 0 && (
           <div className="flex flex-wrap items-end gap-3">
-            <h2 className="mr-auto font-display text-4xl leading-none">
+            <h2 className="mr-auto font-display text-4xl uppercase leading-none">
               On the shelf{" "}
-              <span className="font-hand text-2xl text-muted">
+              <span className="font-hand text-2xl normal-case text-muted">
                 ({listings.length} things from {makers.length} {makers.length === 1 ? "maker" : "makers"})
               </span>
             </h2>
@@ -156,8 +156,8 @@ export default function Storefront() {
                 <button
                   key={c}
                   onClick={() => setCategory(c)}
-                  className={`shrink-0 rounded-full border px-3.5 py-1 text-sm transition ${
-                    category === c ? "border-line-strong bg-ink text-paper" : "border-line text-muted hover:border-line-strong hover:text-ink"
+                  className={`shrink-0 rounded-full border-2 border-ink px-3.5 py-1 text-sm font-bold transition ${
+                    category === c ? "bg-ink text-white" : "bg-white hover:bg-tint-amber"
                   }`}
                 >
                   {c}
@@ -169,7 +169,7 @@ export default function Storefront() {
                 value={makerFilter}
                 onChange={(e) => setMakerFilter(e.target.value)}
                 aria-label="Filter by maker"
-                className="rounded-full border border-line bg-transparent px-3 py-1 text-sm text-muted outline-none focus:border-line-strong"
+                className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold outline-none"
               >
                 <option>All makers</option>
                 {makers.map((m) => (
@@ -180,7 +180,7 @@ export default function Storefront() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as typeof sort)}
-              className="rounded-full border border-line bg-transparent px-3 py-1 text-sm text-muted outline-none focus:border-line-strong"
+              className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold outline-none"
             >
               <option value="new">Newest first</option>
               <option value="low">Cheapest first</option>
@@ -191,7 +191,7 @@ export default function Storefront() {
 
         {shop && listings.length === 0 && (
           <div className="card rounded-[24px] p-12 text-center">
-            <div className="font-display text-4xl italic">The shelves are bare.</div>
+            <div className="font-display text-4xl">The shelves are bare.</div>
             <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
               We&apos;re restocking. Got something to sell? Head to{" "}
               <Link className="text-ink underline underline-offset-4" href="/seller">
@@ -203,11 +203,10 @@ export default function Storefront() {
         )}
 
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((p, i) => (
+          {visible.map((p) => (
             <ProductCard
               key={p.id}
               p={p}
-              index={i}
               isNew={now - new Date(p.createdAt).getTime() < NEW_MS}
               inCart={cart.items.some((c) => c.id === p.id)}
               onOpen={() => setOpen(p)}
@@ -263,20 +262,20 @@ function Hero({ shopName, onAsk }: { shopName?: string; onAsk: (t: string) => vo
     return () => clearInterval(t);
   }, []);
   return (
-    <section className="card relative overflow-hidden rounded-[28px] px-6 py-10 sm:px-10 sm:py-12">
-      <span className="sticker absolute right-5 top-5 hidden rotate-6 rounded-full bg-accent px-3 py-1 font-hand text-lg sm:block">
+    <section className="card relative animate-[rise_.5s_ease-out_both] overflow-hidden rounded-[28px] bg-tint-blue px-6 py-10 shadow-[7px_7px_0_#111] sm:px-10 sm:py-12">
+      <span className="sticker absolute right-5 top-5 hidden rotate-6 rounded-full bg-tint-rose px-3 py-1 font-hand text-xl sm:block">
         offers welcome!
       </span>
-      <div className="font-hand text-2xl text-brand">{shopName ? `Welcome to ${shopName}` : "Welcome in"}</div>
+      <div className="font-hand text-2xl">{shopName ? `Welcome to ${shopName}` : "Welcome in"}</div>
       <h1 className="mt-1 max-w-2xl font-display text-[clamp(2.6rem,6.5vw,5rem)] leading-[.95] tracking-tight">
-        Little things, <span className="scribble italic">picked</span> with care.
+        Little things, <span className="scribble">picked</span> with care.
       </h1>
-      <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted">
+      <p className="mt-4 max-w-lg text-[15px] font-medium leading-relaxed">
         Have a look around. If you&apos;re not sure what you want, ask the shopkeeper. And if a price
         feels a bit high, go ahead and make an offer. We don&apos;t mind.
       </p>
       <form
-        className="mt-7 flex max-w-xl items-center gap-2 rounded-full border border-line-strong bg-background/60 p-1.5 pl-5 transition focus-within:bg-paper focus-within:border-brand"
+        className="mt-7 flex max-w-xl items-center gap-2 rounded-full border-[2.5px] border-ink bg-white p-1.5 pl-5 shadow-[4px_4px_0_#111]"
         onSubmit={(e) => {
           e.preventDefault();
           if (q.trim()) onAsk(q.trim());
@@ -287,9 +286,9 @@ function Hero({ shopName, onAsk }: { shopName?: string; onAsk: (t: string) => vo
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={`I'm looking for ${PROMPTS[hint]}…`}
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none placeholder:text-muted"
+          className="min-w-0 flex-1 bg-transparent py-2 text-sm font-medium outline-none placeholder:text-muted"
         />
-        <button className="btn-ink shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition hover:-rotate-2">
+        <button className="btn-ink shrink-0 rounded-full px-5 py-2 text-sm uppercase">
           Ask
         </button>
       </form>
@@ -305,11 +304,11 @@ function Ticker({ sales, now }: { sales: Sale[]; now: number }) {
     : ["Free returns for 30 days", "Pay in seconds with KoolUPI", "Make an offer on anything", "New things added every week"];
   const loop = [...items, ...items];
   return (
-    <div className="overflow-hidden border-y border-dashed border-line py-2.5 [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]">
-      <div className="flex w-max animate-[marquee_45s_linear_infinite] gap-10 pl-10 font-hand text-xl text-muted">
+    <div className="-rotate-1 overflow-hidden rounded-xl border-[2.5px] border-ink bg-ink py-2.5 shadow-[4px_4px_0_#111]">
+      <div className="flex w-max animate-[marquee_45s_linear_infinite] gap-10 pl-10 text-sm font-bold uppercase tracking-wide text-accent">
         {loop.map((t, i) => (
           <span key={i} className="flex items-center gap-3 whitespace-nowrap">
-            <span className="text-accent">✳</span>
+            <span className="text-white">✦</span>
             {t}
           </span>
         ))}
@@ -320,7 +319,6 @@ function Ticker({ sales, now }: { sales: Sale[]; now: number }) {
 
 function ProductCard({
   p,
-  index,
   isNew,
   inCart,
   onOpen,
@@ -328,7 +326,6 @@ function ProductCard({
   onOffer,
 }: {
   p: Product;
-  index: number;
   isNew: boolean;
   inCart: boolean;
   onOpen: () => void;
@@ -337,11 +334,11 @@ function ProductCard({
 }) {
   const soldOut = p.stock === 0;
   return (
-    <div className="animate-[rise_.5s_ease-out_both]" style={{ animationDelay: `${index * 60}ms` }}>
+    <div>
       <div className="card press group relative rounded-[22px] bg-paper p-3">
         <button
           onClick={onOpen}
-          className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] border border-line bg-background"
+          className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] border-2 border-ink bg-background"
           aria-label={`Open ${p.title}`}
         >
           {p.image ? (
@@ -349,13 +346,19 @@ function ProductCard({
             <img
               src={p.image}
               alt={p.title}
-              className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] ${soldOut ? "grayscale opacity-60" : ""}`}
+              className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] ${soldOut ? "grayscale opacity-60" : ""}`}
             />
           ) : (
-            <span className="flex h-full items-center justify-center font-display text-7xl italic text-ink/20">
+            <span className="flex h-full items-center justify-center font-display text-7xl text-ink/20">
               {p.title.charAt(0)}
             </span>
           )}
+          <span
+            className="sticker absolute bottom-2 right-2 rounded-lg bg-accent px-2.5 py-0.5 font-display text-xl tabular-nums"
+            style={{ transform: `rotate(${4 - tiltOf(p.id)}deg)` }}
+          >
+            {usd(p.price)}
+          </span>
         </button>
         {(isNew || soldOut || p.stock <= 2) && (
           <span
@@ -368,28 +371,25 @@ function ProductCard({
           </span>
         )}
         <div className="px-1 pb-1 pt-3">
-          <div className="flex items-start justify-between gap-3">
-            <button onClick={onOpen} className="min-w-0 text-left">
-              <div className="font-display text-2xl leading-tight">{p.title}</div>
-              <div className="mt-0.5 line-clamp-1 text-sm text-muted">{p.tagline}</div>
-              <div className="font-hand text-lg leading-tight text-brand">by {maker(p)}</div>
-            </button>
-            <div className="shrink-0 font-display text-2xl tabular-nums">{usd(p.price)}</div>
-          </div>
+          <button onClick={onOpen} className="block w-full min-w-0 text-left">
+            <div className="line-clamp-2 font-display text-xl leading-tight">{p.title}</div>
+            <div className="mt-0.5 line-clamp-1 text-sm text-muted">{p.tagline}</div>
+            <div className="mt-0.5 text-xs font-bold uppercase tracking-wide text-brand">by {maker(p)}</div>
+          </button>
           <div className="mt-3 flex gap-2">
             <button
               onClick={onAdd}
               disabled={soldOut}
-              className="btn-ink flex-1 rounded-full py-2 text-sm font-medium transition hover:-translate-y-px disabled:opacity-30"
+              className="btn-ink flex-1 whitespace-nowrap rounded-full px-3 py-2 text-sm disabled:opacity-30"
             >
               {inCart ? "Add another" : "Add to cart"}
             </button>
             <button
               onClick={onOffer}
               disabled={soldOut}
-              className="btn-line rounded-full px-3.5 py-2 text-sm transition hover:border-brand hover:text-brand disabled:opacity-30"
+              className="btn-line whitespace-nowrap rounded-full px-3 py-2 text-sm disabled:opacity-30"
             >
-              Make an offer
+              Offer
             </button>
           </div>
         </div>
@@ -424,7 +424,7 @@ function OfferDialog({ p, onClose, onSend }: { p: Product; onClose: () => void; 
           </div>
         </div>
         <div className="relative">
-          <div className="h-2.5 rounded-full border border-line-strong bg-background">
+          <div className="h-2.5 rounded-full border-2 border-ink bg-background">
             <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${fill}%` }} />
           </div>
           <input
@@ -465,7 +465,7 @@ function HaggleMeter({ p, step }: { p: Product; step: Step }) {
   const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - lo) / (p.price - lo)) * 100))}%`;
   const accepted = v.verdict === "accept";
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-background/60 p-4">
+    <div className="rounded-2xl border-2 border-dashed border-ink bg-white p-4">
       <div className="mb-6 flex items-center justify-between">
         <span className="text-xs text-muted">{p.title}</span>
         <span className="font-hand text-xl">
@@ -495,7 +495,7 @@ function HaggleMeter({ p, step }: { p: Product; step: Step }) {
 function Marker({ at, label, tone, top }: { at: string; label: string; tone: string; top?: boolean }) {
   return (
     <div className="absolute -translate-x-1/2" style={{ left: at, top: -6 }}>
-      <div className={`h-4 w-4 rounded-full border border-line-strong ${tone}`} />
+      <div className={`h-4 w-4 rounded-full border-2 border-ink ${tone}`} />
       <div className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] text-ink ${top ? "-top-5" : "top-5"}`}>
         {label}
       </div>
@@ -515,7 +515,7 @@ function MiniProduct({ p, onOpen }: { p: Product; onOpen: () => void }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={p.image} alt="" className="h-full w-full object-cover" />
         ) : (
-          <span className="flex h-full items-center justify-center font-display text-4xl italic text-ink/20">
+          <span className="flex h-full items-center justify-center font-display text-4xl text-ink/20">
             {p.title.charAt(0)}
           </span>
         )}
@@ -588,7 +588,7 @@ function ProductModal({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.image} alt={p.title} className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full min-h-60 items-center justify-center font-display text-9xl italic text-ink/15">
+            <span className="flex h-full min-h-60 items-center justify-center font-display text-9xl text-ink/15">
               {p.title.charAt(0)}
             </span>
           )}
@@ -608,7 +608,7 @@ function ProductModal({
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">{p.description}</p>
           <div className="flex flex-wrap gap-1.5">
             {p.tags.map((t) => (
-              <span key={t} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
+              <span key={t} className="rounded-full border-2 border-ink px-2.5 py-0.5 text-xs text-muted">
                 {t}
               </span>
             ))}
@@ -657,7 +657,7 @@ function ProductModal({
 function Thumb({ src, title, size }: { src?: string; title: string; size: number }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line-strong bg-background font-display text-2xl italic text-ink/30"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-ink bg-background font-display text-2xl text-ink/30"
       style={{ width: size, height: size }}
     >
       {src ? (

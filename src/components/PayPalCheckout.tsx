@@ -56,7 +56,7 @@ export function PayPalCheckout({
   if (!config) return <div className="h-11 animate-pulse rounded-full bg-surface-strong" />;
   if (status === "paid") {
     return (
-      <div className="flex items-center gap-2 rounded-2xl bg-ok/10 px-3 py-2.5 text-sm font-medium text-ok">
+      <div className="flex items-center gap-2 rounded-2xl bg-tint-green px-3 py-2.5 text-sm font-medium text-ok">
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ok text-[11px] text-black">✓</span>
         {message}
       </div>
@@ -86,7 +86,7 @@ export function PayPalCheckout({
             <span className="italic">Pay</span><span className="italic text-[#009cde]">Pal</span> · Pay now
           </button>
         ) : (
-          <div className="animate-[fadeIn_.2s_ease-out] rounded-2xl border border-dashed border-accent/60 bg-accent/5 p-3 text-sm">
+          <div className="animate-[fadeIn_.2s_ease-out] rounded-2xl border border-dashed border-ink bg-tint-amber p-3 text-sm">
             <div className="mb-2 text-xs text-muted">
               Simulated PayPal approval · signed in as <b>Demo Buyer</b>
             </div>
@@ -147,7 +147,7 @@ export function PayPalModeBadge() {
     return (
       <span
         title="Payments are simulated with KoolUPI: any 4-digit PIN works and nothing is charged"
-        className="flex items-center gap-2 whitespace-nowrap rounded-full bg-brand/10 px-3 py-1.5 text-xs font-medium text-brand"
+        className="flex items-center gap-2 whitespace-nowrap rounded-full bg-tint-blue px-3 py-1.5 text-xs font-medium text-brand"
       >
         <span className="h-2 w-2 rounded-full bg-brand" />
         <span className="hidden sm:inline">Demo payments · KoolUPI</span>
@@ -160,7 +160,7 @@ export function PayPalModeBadge() {
     <span
       title={live ? "Real PayPal sandbox API calls" : "Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET to use the real PayPal sandbox"}
       className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${
-        live ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"
+        live ? "bg-tint-green text-ok" : "bg-tint-rose text-warn"
       }`}
     >
       <span className="relative flex h-2 w-2">
@@ -188,7 +188,7 @@ function TestCardHint({ card }: { card: { number: string; expiry: string } }) {
   };
   const spaced = card.number.replace(/(\d{4})(?=\d)/g, "$1 ");
   return (
-    <div className="mt-3 rounded-xl border border-dashed border-line-strong p-3 text-xs">
+    <div className="mt-3 rounded-xl border-2 border-dashed border-ink p-3 text-xs">
       <div className="mb-1.5 flex items-center gap-2">
         <span className="font-hand text-base text-brand">no PayPal account?</span>
         <span className="text-muted">It&apos;s a demo shop with fake money.</span>

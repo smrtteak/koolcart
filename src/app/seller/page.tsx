@@ -206,7 +206,7 @@ function Studio({
   const haggled = paid.filter((o) => o.negotiated).length;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
       <div className="lg:sticky lg:top-24 lg:self-start">
         <Chat
           ref={chat}
@@ -304,12 +304,12 @@ function Studio({
                 className="card animate-[rise_.4s_ease-out_both] rounded-[20px] p-3"
                 style={{ animationDelay: `${i * 50}ms` }}
               >
-                <div className="relative h-36 overflow-hidden rounded-[12px] border border-line bg-background">
+                <div className="relative h-36 overflow-hidden rounded-[12px] border-2 border-ink bg-background">
                   {l.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={l.image} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="flex h-full items-center justify-center font-display text-6xl italic text-ink/20">
+                    <span className="flex h-full items-center justify-center font-display text-6xl text-ink/20">
                       {l.title.charAt(0)}
                     </span>
                   )}
@@ -337,7 +337,7 @@ function Studio({
                         {HAGGLE.find((h) => h.style === (l.haggleStyle ?? "fair"))?.hint}
                       </span>
                     </div>
-                    <div className="flex rounded-full border border-line p-0.5" role="radiogroup" aria-label="Haggling style">
+                    <div className="flex rounded-full border-2 border-ink p-0.5" role="radiogroup" aria-label="Haggling style">
                       {HAGGLE.map((h) => {
                         const on = (l.haggleStyle ?? "fair") === h.style;
                         return (
@@ -555,7 +555,7 @@ function Note({ label, value, color, rotate }: { label: string; value: React.Rea
 function ListingPreview({ l }: { l: Listing }) {
   return (
     <div className="card flex gap-3 rounded-2xl p-2.5">
-      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-background font-display text-2xl italic text-ink/30">
+      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-ink bg-background font-display text-2xl text-ink/30">
         {l.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={l.image} alt="" className="h-full w-full object-cover" />
@@ -594,8 +594,8 @@ function SmallButton({ label, onClick, disabled }: { label: string; onClick: () 
 
 function Empty({ title, text }: { title: string; text: string }) {
   return (
-    <div className="col-span-full rounded-[20px] border border-dashed border-line p-10 text-center">
-      <div className="font-display text-3xl italic">{title}</div>
+    <div className="col-span-full rounded-[20px] border-2 border-dashed border-ink p-10 text-center">
+      <div className="font-display text-3xl">{title}</div>
       <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{text}</p>
     </div>
   );
@@ -633,7 +633,7 @@ function PasscodeGate({ name, onUnlock, onBack }: { name: string; onUnlock: (pas
           onChange={(e) => setValue(e.target.value)}
           placeholder="Seller passcode"
           autoFocus
-          className="mt-6 w-full rounded-xl border border-line-strong bg-background/50 px-4 py-3 text-sm outline-none focus:bg-paper"
+          className="mt-6 w-full rounded-xl border-2 border-ink bg-white px-4 py-3 text-sm outline-none focus:bg-white"
         />
         {error && <p className="mt-2 text-sm text-warn">{error}</p>}
         <button disabled={busy || !value} className="btn-ink mt-4 w-full rounded-full py-3 text-sm font-semibold disabled:opacity-40">
@@ -676,7 +676,7 @@ function NameGate({ onSave }: { onSave: (name: string) => void }) {
           placeholder="Your name or shop name"
           maxLength={40}
           autoFocus
-          className="mt-6 w-full rounded-xl border border-line-strong bg-background/50 px-4 py-3 text-sm outline-none focus:bg-paper"
+          className="mt-6 w-full rounded-xl border-2 border-ink bg-white px-4 py-3 text-sm outline-none focus:bg-white"
         />
         <button disabled={!clean} className="btn-ink mt-4 w-full rounded-full py-3 text-sm font-semibold disabled:opacity-40">
           Start selling

@@ -98,7 +98,7 @@ function Steps({ steps }: { steps: Step[] }) {
 export function Orb({ size = 36, busy = false }: { size?: number; busy?: boolean }) {
   return (
     <span
-      className={`sticker inline-flex shrink-0 items-center justify-center rounded-full bg-accent font-display italic ${
+      className={`sticker inline-flex shrink-0 items-center justify-center rounded-full bg-accent font-display ${
         busy ? "animate-[wiggle_.6s_ease-in-out_infinite]" : ""
       }`}
       style={{ width: size, height: size, fontSize: size * 0.5 }}
@@ -160,20 +160,20 @@ export function Chat({
 
   return (
     <section className={`card flex flex-col overflow-hidden rounded-[24px] ${className}`}>
-      <div className="flex items-center gap-3 border-b border-line-strong bg-background/70 px-5 py-3.5">
+      <div className="flex items-center gap-3 border-b-[2.5px] border-ink bg-tint-green px-5 py-3.5">
         <Orb busy={busy} />
         <div className="min-w-0">
-          <div className="font-display text-2xl leading-none">{title}</div>
-          {subtitle && <div className="mt-0.5 truncate text-xs text-muted">{subtitle}</div>}
+          <div className="font-display text-2xl uppercase leading-none">{title}</div>
+          {subtitle && <div className="mt-0.5 truncate text-xs font-medium">{subtitle}</div>}
         </div>
-        <span className="ml-auto font-hand text-lg text-ok">{busy ? "typing…" : "here"}</span>
+        <span className="sticker ml-auto shrink-0 rounded-full bg-white px-2.5 font-hand text-lg">{busy ? "typing…" : "here"}</span>
       </div>
 
       <div ref={scroller} className="scrollbar-none flex-1 space-y-5 overflow-y-auto px-5 py-5">
         {turns.map((t, i) =>
           t.role === "user" ? (
             <div key={i} className="flex animate-[rise_.35s_ease-out_both] justify-end">
-              <div className="max-w-[85%] rounded-[18px] rounded-br-sm border border-line-strong bg-brand px-4 py-2.5 text-sm text-paper">
+              <div className="max-w-[85%] rounded-[18px] rounded-br-sm border-2 border-ink bg-tint-amber px-4 py-2.5 text-sm font-medium shadow-[2px_2px_0_#111]">
                 {t.image && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={t.image} alt="" className="mb-2 max-h-44 rounded-xl" />
@@ -214,7 +214,7 @@ export function Chat({
             <button
               key={s}
               onClick={() => submit(s)}
-              className="shrink-0 rounded-full border border-dashed border-line px-3 py-1.5 text-xs text-muted transition hover:border-solid hover:border-line-strong hover:text-ink"
+              className="shrink-0 rounded-full border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold transition hover:bg-tint-amber"
             >
               {s}
             </button>
@@ -229,7 +229,7 @@ export function Chat({
           submit(input);
         }}
       >
-        <div className="flex items-end gap-2 rounded-[20px] border border-line-strong bg-background/60 p-1.5 transition focus-within:bg-paper focus-within:border-brand">
+        <div className="flex items-end gap-2 rounded-[20px] border-[2.5px] border-ink bg-white p-1.5 shadow-[3px_3px_0_#111]">
           {allowImages && (
             <>
               <input
@@ -247,7 +247,7 @@ export function Chat({
                 type="button"
                 title="Attach a product photo"
                 onClick={() => fileInput.current?.click()}
-                className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-paper text-muted transition hover:border-line-strong hover:text-ink"
+                className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-ink bg-paper text-muted transition hover:border-line-strong hover:text-ink"
               >
                 {image ? (
                   // eslint-disable-next-line @next/next/no-img-element

@@ -78,7 +78,7 @@ function Returns() {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[1fr_320px]">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
       <div>
         <div className="font-hand text-2xl text-brand">no fuss, promise</div>
         <h1 className="font-display text-5xl leading-none sm:text-6xl">Returns &amp; exchanges</h1>
@@ -121,7 +121,7 @@ function Returns() {
                   value={orderId}
                   onChange={(e) => setOrderId(e.target.value)}
                   placeholder="e.g. KC-4A97BFDA2A"
-                  className="min-w-0 flex-1 rounded-xl border border-line-strong bg-background/50 px-4 py-2.5 font-mono text-sm outline-none focus:bg-paper"
+                  className="min-w-0 flex-1 rounded-xl border-2 border-ink bg-white px-4 py-2.5 font-mono text-sm outline-none focus:bg-white"
                   required
                 />
                 <button type="button" onClick={checkStatus} className="btn-line shrink-0 rounded-xl px-3 text-sm">
@@ -202,7 +202,7 @@ function Returns() {
                 rows={3}
                 maxLength={500}
                 placeholder={type === "exchange" ? "What would you like instead? (size, colour…)" : "A photo description, what went wrong…"}
-                className="w-full resize-none rounded-xl border border-line-strong bg-background/50 px-4 py-3 text-sm outline-none focus:bg-paper"
+                className="w-full resize-none rounded-xl border-2 border-ink bg-white px-4 py-3 text-sm outline-none focus:bg-white"
               />
             </Field>
 

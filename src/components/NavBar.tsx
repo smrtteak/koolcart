@@ -16,8 +16,8 @@ const LINKS = [
 export function TopBar() {
   const config = usePayPalConfig();
   return (
-    <div className="border-b border-line bg-[#0c0b0a] text-muted">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-xs tracking-wide sm:text-[13px]">
+    <div className="border-b-[2.5px] border-ink bg-accent font-semibold uppercase text-ink">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-[11px] tracking-[.08em] sm:text-xs">
         <span className="flex items-center gap-1.5">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
             <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -26,23 +26,23 @@ export function TopBar() {
           {config?.paymentProvider === "paypal" ? (
             <>
               Checkout with
-              <span className="font-bold italic text-foreground">
-                Pay<span className="text-[#3a9bdc]">Pal</span>
+              <span className="font-bold italic">
+                Pay<span className="text-brand">Pal</span>
               </span>
             </>
           ) : (
             <>
-              Pay in seconds with <span className="font-semibold text-foreground">KoolUPI</span>
+              Pay in seconds with <span className="font-extrabold">KoolUPI</span>
             </>
           )}
         </span>
-        <span className="hidden opacity-50 sm:inline">✳</span>
+        <span className="hidden sm:inline">✦</span>
         <span className="hidden sm:inline">Free returns for 30 days</span>
-        <span className="hidden opacity-50 md:inline">✳</span>
+        <span className="hidden md:inline">✦</span>
         <span className="hidden md:inline">Offers welcome</span>
         {config?.testCard && (
           <>
-            <span className="opacity-50">✳</span>
+            <span>✦</span>
             <span className="text-brand">Demo shop: pay with the test card at checkout, no account needed</span>
           </>
         )}
@@ -54,13 +54,13 @@ export function TopBar() {
 export function NavBar() {
   const path = usePathname();
   return (
-    <header className="sticky top-0 z-30 border-b border-line-strong bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b-[2.5px] border-ink bg-background">
       <nav className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
         <Link href="/" className="group flex items-center gap-2">
-          <span className="sticker flex h-9 w-9 -rotate-6 items-center justify-center rounded-xl bg-accent font-display text-xl italic transition group-hover:rotate-3">
+          <span className="sticker flex h-10 w-10 -rotate-6 items-center justify-center rounded-xl bg-tint-rose font-display text-2xl transition group-hover:rotate-6">
             k
           </span>
-          <span className="font-display text-2xl tracking-tight sm:text-3xl">Koolcart</span>
+          <span className="font-display text-2xl uppercase sm:text-3xl">Koolcart</span>
         </Link>
         <div className="ml-2 hidden gap-1 sm:flex">
           {LINKS.map((l) => {
@@ -69,8 +69,8 @@ export function NavBar() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`rounded-full px-3 py-1.5 text-sm transition ${
-                  active ? "bg-ink text-paper" : "text-muted hover:text-ink"
+                className={`rounded-full border-2 px-3.5 py-1.5 text-sm font-bold transition ${
+                  active ? "border-ink bg-ink text-white" : "border-transparent hover:border-ink hover:bg-white"
                 }`}
               >
                 {l.label}
@@ -83,14 +83,14 @@ export function NavBar() {
           <CartButton />
         </div>
       </nav>
-      <div className="flex gap-1 border-t border-line px-4 py-1.5 sm:hidden">
+      <div className="flex gap-1.5 border-t-2 border-ink px-3 py-2 sm:hidden">
         {LINKS.map((l) => {
           const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
           return (
             <Link
               key={l.href}
               href={l.href}
-              className={`flex-1 rounded-full py-1 text-center text-sm ${active ? "bg-ink text-paper" : "text-muted"}`}
+              className={`flex-1 rounded-full border-2 py-1 text-center text-sm font-bold ${active ? "border-ink bg-ink text-white" : "border-transparent"}`}
             >
               {l.label}
             </Link>

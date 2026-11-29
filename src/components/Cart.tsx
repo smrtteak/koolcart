@@ -113,7 +113,7 @@ export function CartButton() {
       {count > 0 && (
         <span
           key={count}
-          className="absolute -right-2 -top-2 flex h-6 min-w-6 animate-[wiggle_.4s_ease-in-out] items-center justify-center rounded-full border border-line-strong bg-accent px-1 text-xs font-bold"
+          className="absolute -right-2 -top-2 flex h-6 min-w-6 animate-[wiggle_.4s_ease-in-out] items-center justify-center rounded-full border-2 border-ink bg-accent px-1 text-xs font-bold"
         >
           {count}
         </span>
@@ -174,8 +174,8 @@ function CartDrawer() {
             </p>
           )}
           {items.map((i) => (
-            <div key={i.id} className="flex gap-3 rounded-2xl border border-line bg-background/60 p-3">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-paper font-display text-2xl italic text-muted">
+            <div key={i.id} className="flex gap-3 rounded-2xl border-2 border-ink bg-white p-3">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-ink bg-paper font-display text-2xl text-muted">
                 {i.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={i.image} alt="" className="h-full w-full object-cover" />
@@ -252,7 +252,7 @@ function QtyButton({ label, onClick, disabled }: { label: string; onClick: () =>
     <button
       onClick={onClick}
       disabled={disabled}
-      className="btn-line flex h-7 w-7 items-center justify-center rounded-full text-sm disabled:opacity-30"
+      className="btn-line flex h-10 w-10 items-center justify-center rounded-full text-base disabled:opacity-30"
     >
       {label}
     </button>
