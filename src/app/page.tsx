@@ -454,7 +454,7 @@ function ProductCard({
   return (
     <SpotlightCard
       theme={theme}
-      spotlightColor={theme === "dark" ? "#ffffff" : "#ffd60a"}
+      spotlightColor={theme === "dark" ? "#ffffff" : "#b0532f"}
       intensity={theme === "dark" ? 0.5 : 0.9}
       className="card press group relative animate-[pop_.4s_cubic-bezier(0.2,0,0,1)_both] rounded-[22px] p-3"
       style={{ "--spotlight-card-surface": "var(--paper)", "--spotlight-card-shadow": "var(--card-shadow)" } as React.CSSProperties}

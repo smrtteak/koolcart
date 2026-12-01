@@ -4,35 +4,34 @@
 
 /*
  * Koolcart — two themes, one system.
- * Light: white canvas, near-black ink, hairline rules and one lemon-yellow accent (after Vercel's layout).
- * Yellow is for fills only (with black on top); text that needs the accent uses the deeper gold --brand.
+ * Light: warm off-white canvas, soft-black ink, hairline rules and one muted clay accent (after Vercel's layout).
  * Dark: near-black canvas, charcoal panels, hairlines and off-white ink, no accent colour at all (after Linear).
  * The theme lives on <html data-theme>, set before paint by the script in layout.tsx.
  * Token names are kept from earlier themes ("ink" is the text colour, "paper" the card surface).
  */
 :root {
-  --background: #ffffff;
-  --paper: #ffffff;
-  --surface: #fafafa;
-  --surface-strong: #f2f2f2;
-  --foreground: #171717;
-  --ink: #171717;
-  --muted: #666666;
-  --border: #ebebeb;
-  --border-strong: #d4d4d4;
-  --brand: #8a6a00;
-  --brand-deep: #6b5200;
-  --accent: #ffd60a;
-  --on-accent: #171717;
-  --ok: #128a47;
-  --warn: #d92d20;
-  --tint-amber: #f5f5f5;
-  --tint-rose: #fdeeec;
-  --tint-green: #e9f7ef;
-  --tint-blue: #fff8d6;
-  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.1);
-  --card-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.05), 0 18px 40px -16px rgb(230 180 0 / 0.35);
-  --glow: rgb(255 214 10 / 0.28);
+  --background: #f7f4ee;
+  --paper: #fffdf9;
+  --surface: #f2eee6;
+  --surface-strong: #ebe6dc;
+  --foreground: #1f1b17;
+  --ink: #1f1b17;
+  --muted: #6e665d;
+  --border: #e5dfd4;
+  --border-strong: #d3cbbd;
+  --brand: #b0532f;
+  --brand-deep: #8f4123;
+  --accent: #b0532f;
+  --on-accent: #fffdf9;
+  --ok: #3f7a4f;
+  --warn: #b83a2a;
+  --tint-amber: #f2eee6;
+  --tint-rose: #f6e6df;
+  --tint-green: #e7efe6;
+  --tint-blue: #f6e6df;
+  --card-shadow: 0 1px 2px rgb(60 40 20 / 0.04), 0 8px 24px -14px rgb(60 40 20 / 0.12);
+  --card-shadow-hover: 0 2px 4px rgb(60 40 20 / 0.05), 0 18px 40px -18px rgb(176 83 47 / 0.3);
+  --glow: rgb(176 83 47 / 0.12);
   color-scheme: light;
 }
 
@@ -213,29 +212,27 @@ p {
   filter: brightness(0.86) saturate(0.9);
 }
 
-/* The hero: a solid lemon-yellow block in light mode, a quiet panel in dark. */
+/* The hero: a solid clay block in light mode, a quiet panel in dark. */
 .hero {
   background: var(--accent);
-  color: #171717;
+  color: #fffdf9;
   border-color: transparent;
 }
 .hero .eyebrow,
 .hero .hero-sub {
-  color: rgb(23 23 23 / 0.72);
+  color: rgb(255 253 249 / 0.8);
 }
 .hero .hero-word {
-  color: #ffffff;
-  -webkit-text-stroke: 1.5px #171717;
-  paint-order: stroke fill;
+  color: #f6d9c9;
 }
 .hero .hero-pill {
-  border-color: rgb(23 23 23 / 0.3);
-  color: #171717;
+  border-color: rgb(255 253 249 / 0.35);
+  color: #fffdf9;
 }
 .hero .btn-ink {
-  background: #0b0b0c;
-  border-color: #0b0b0c;
-  color: #ffffff;
+  background: #1f1b17;
+  border-color: #1f1b17;
+  color: #fffdf9;
 }
 [data-theme="dark"] .hero {
   background: var(--paper);
@@ -248,7 +245,6 @@ p {
 }
 [data-theme="dark"] .hero .hero-word {
   color: var(--muted);
-  -webkit-text-stroke: 0;
 }
 [data-theme="dark"] .hero .hero-pill {
   border-color: var(--border);
