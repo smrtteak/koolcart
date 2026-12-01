@@ -246,7 +246,7 @@ p {
  * Price tag: a kraft card with a clipped point and a punched hole, the one shape the whole shop is built around.
  * --tag-hole is whatever sits behind the tag, so the hole looks punched through.
  */
-/* The hero's example haggle: lines of the conversation arrive one after another, then the deal is stamped. */
+/* A haggle record in the chat: each new line arrives in turn, and an agreed price is stamped on. */
 .haggle-line {
   animation: haggleIn 0.45s cubic-bezier(0.2, 0, 0, 1) both;
 }
@@ -273,33 +273,6 @@ p {
     transform: rotate(-8deg) scale(1);
   }
 }
-.tag-swing {
-  transform-origin: 50% -40px;
-  animation: swing 1.6s cubic-bezier(0.3, 0, 0.2, 1) both;
-}
-@keyframes swing {
-  0% {
-    transform: rotate(7deg);
-  }
-  40% {
-    transform: rotate(-4deg);
-  }
-  70% {
-    transform: rotate(2deg);
-  }
-  100% {
-    transform: rotate(0);
-  }
-}
-
-/* Dashed "tear here" rule on receipts. */
-.perforated {
-  background-image: linear-gradient(90deg, var(--border-strong) 50%, transparent 0);
-  background-size: 8px 1px;
-  background-repeat: repeat-x;
-  height: 1px;
-}
-
 .scrollbar-none {
   scrollbar-width: none;
 }
@@ -369,6 +342,34 @@ p {
   }
   100% {
     box-shadow: 0 0 0 12px transparent;
+  }
+}
+/* The shopkeeper's face: an occasional blink, a slow tilt while thinking, a little bounce at a deal. */
+@keyframes blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes ponder {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes beam {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1);
   }
 }
 @keyframes wiggle {

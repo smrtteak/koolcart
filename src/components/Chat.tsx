@@ -12,7 +12,12 @@ export type Turn = {
   steps?: Step[];
   /** UI-only extras rendered under an assistant turn (e.g. a pay button). Not sent to the server. */
   extra?: ReactNode;
+  /** UI-only: the face the shopkeeper made with this reply. */
+  mood?: Mood;
 };
+
+/** How the shopkeeper looks: listening, working something out, pleased (a deal), weighing a counter, or sorry. */
+export type Mood = "idle" | "thinking" | "pleased" | "hmm" | "sorry";
 
 /** Lets the page push a message into the chat (e.g. from a product card button). */
 /** send() resolves true once the reply is in, or false if the chat was busy or the message was empty. */
@@ -109,16 +114,45 @@ function Steps({ steps }: { steps: Step[] }) {
   );
 }
 
-/** The shopkeeper's little avatar sticker. */
-export function Orb({ size = 36, busy = false }: { size?: number; busy?: boolean }) {
+/**
+ * The shopkeeper's face: a small drawn character whose eyes and mouth follow the conversation. It blinks now and
+ * then, looks up while it thinks, beams at a deal and purses its lips over a counter-offer.
+ */
+export function Face({ size = 36, mood = "idle" }: { size?: number; mood?: Mood }) {
+  const mouth = {
+    idle: "M14 25.5 Q20 29.5 26 25.5",
+    thinking: "M17 26.5 H23",
+    pleased: "M12.5 24 Q20 32 27.5 24",
+    hmm: "M14.5 26.5 Q17.25 24.5 20 26.5 T25.5 26.5",
+    sorry: "M15 27.5 Q20 24.5 25 27.5",
+  }[mood];
+  const look = mood === "thinking" ? "translate(1.5 -2)" : undefined;
   return (
     <span
-      className={`sticker inline-flex shrink-0 items-center justify-center rounded-full bg-accent font-display ${
-        busy ? "animate-[wiggle_.6s_ease-in-out_infinite]" : ""
+      className={`inline-flex shrink-0 ${mood === "thinking" ? "animate-[ponder_1.6s_ease-in-out_infinite]" : ""} ${
+        mood === "pleased" ? "animate-[beam_.5s_cubic-bezier(0.3,1.5,0.5,1)]" : ""
       }`}
-      style={{ width: size, height: size, fontSize: size * 0.5 }}
+      style={{ width: size, height: size }}
+      aria-hidden
     >
-      k
+      <svg viewBox="0 0 40 40" width={size} height={size}>
+        <circle cx="20" cy="20" r="20" className="fill-accent" />
+        {mood === "pleased" ? (
+          <g className="stroke-on-accent" strokeWidth="2.2" strokeLinecap="round" fill="none">
+            <path d="M11.5 18 Q14.5 14.5 17.5 18" />
+            <path d="M22.5 18 Q25.5 14.5 28.5 18" />
+          </g>
+        ) : (
+          <g transform={look} className="fill-on-accent">
+            <g className="animate-[blink_5s_infinite] [transform-box:fill-box] [transform-origin:center]">
+              <ellipse cx="14.5" cy="17" rx="2.2" ry="2.8" />
+              <ellipse cx="25.5" cy="17" rx="2.2" ry="2.8" />
+            </g>
+          </g>
+        )}
+        {mood === "hmm" && <path d="M22.5 11.5 L28.5 10.5" className="stroke-on-accent" strokeWidth="1.8" strokeLinecap="round" />}
+        <path d={mouth} className="stroke-on-accent" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      </svg>
     </span>
   );
 }
@@ -129,6 +163,7 @@ export function Chat({
   intro,
   suggestions,
   allowImages,
+  busyLabel = () => "typing…",
   send,
   ref,
   className = "",
@@ -138,8 +173,10 @@ export function Chat({
   intro: string;
   suggestions: string[];
   allowImages?: boolean;
-  /** Called with the full history; returns the assistant reply, its steps and optional UI extras. */
-  send: (history: Turn[]) => Promise<{ text: string; steps?: Step[]; extra?: ReactNode }>;
+  /** What to show while waiting for a reply, given the message just sent. */
+  busyLabel?: (sent: string) => string;
+  /** Called with the full history; returns the assistant reply, its steps, optional UI extras and a mood. */
+  send: (history: Turn[]) => Promise<{ text: string; steps?: Step[]; extra?: ReactNode; mood?: Mood }>;
   ref?: Ref<ChatHandle>;
   className?: string;
 }) {
@@ -163,9 +200,9 @@ export function Chat({
     setBusy(true);
     try {
       const reply = await send(next);
-      setTurns([...next, { role: "assistant", text: reply.text, steps: reply.steps, extra: reply.extra }]);
+      setTurns([...next, { role: "assistant", text: reply.text, steps: reply.steps, extra: reply.extra, mood: reply.mood }]);
     } catch (e) {
-      setTurns([...next, { role: "assistant", text: `⚠️ ${(e as Error).message}` }]);
+      setTurns([...next, { role: "assistant", text: `⚠️ ${(e as Error).message}`, mood: "sorry" }]);
     } finally {
       setBusy(false);
     }
@@ -174,18 +211,17 @@ export function Chat({
 
   useImperativeHandle(ref, () => ({ send: (text, photo) => submit(text, photo ?? image) }));
 
+  const lastSent = [...turns].reverse().find((t) => t.role === "user")?.text ?? "";
+  const mood: Mood = busy ? "thinking" : ([...turns].reverse().find((t) => t.role === "assistant")?.mood ?? "idle");
+
   return (
     <section className={`card flex flex-col overflow-hidden rounded-[24px] ${className}`}>
       <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-        <Orb busy={busy} />
+        <Face size={44} mood={mood} />
         <div className="min-w-0">
           <div className="font-display text-2xl leading-none">{title}</div>
-          {subtitle && <div className="mt-0.5 truncate text-xs font-medium">{subtitle}</div>}
+          {subtitle && <div className="mt-1 truncate text-xs text-muted">{subtitle}</div>}
         </div>
-        <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted">
-          <span className={`h-1.5 w-1.5 rounded-full bg-ok ${busy ? "animate-pulse" : ""}`} />
-          {busy ? "typing…" : "online"}
-        </span>
       </div>
 
       <div ref={scroller} className="scrollbar-none flex-1 space-y-5 overflow-y-auto px-5 py-5">
@@ -202,7 +238,7 @@ export function Chat({
             </div>
           ) : (
             <div key={i} className="flex animate-[rise_.4s_ease-out_both] gap-3">
-              <Orb size={26} />
+              <Face size={26} mood={t.mood} />
               <div className="min-w-0 flex-1 pt-0.5 text-[14px] leading-relaxed">
                 {t.steps && <Steps steps={t.steps} />}
                 <div className="whitespace-pre-wrap text-foreground">{t.text}</div>
@@ -212,17 +248,18 @@ export function Chat({
           ),
         )}
         {busy && (
-          <div className="flex items-center gap-3">
-            <Orb size={26} busy />
-            <div className="flex gap-1">
+          <div className="flex items-center gap-3 text-sm text-muted" aria-live="polite">
+            <Face size={26} mood="thinking" />
+            <span>{busyLabel(lastSent)}</span>
+            <span className="flex gap-1" aria-hidden>
               {[0, 1, 2].map((d) => (
                 <span
                   key={d}
-                  className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink"
+                  className="h-1 w-1 animate-bounce rounded-full bg-muted"
                   style={{ animationDelay: `${d * 140}ms` }}
                 />
               ))}
-            </div>
+            </span>
           </div>
         )}
       </div>

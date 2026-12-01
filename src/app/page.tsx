@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/components/Cart";
-import { Chat, postJSON, useLive, wire, type ChatHandle, type Step, type Turn } from "@/components/Chat";
+import { Chat, Face, postJSON, useLive, wire, type ChatHandle, type Mood, type Step, type Turn } from "@/components/Chat";
 import { Checkout } from "@/components/Checkout";
 import { celebrate } from "@/components/celebrate";
 
@@ -24,6 +24,11 @@ type Product = {
 type Sale = { title: string; total: number; negotiated: boolean; at: string };
 type Shop = { shopName: string; listings: Product[]; recent: Sale[]; now: number };
 type CartAdd = { listingId: string; title: string; unitPrice: number; listPrice: number; quantity: number };
+/** One line of a haggle: what you offered, or what the shop said back. */
+type HaggleLine = { who: "you" | "shop"; price: number; verdict?: "accept" | "counter" | "decline"; final?: boolean };
+
+const SHOPKEEPER = "Mira";
+const OFFER_WORDS = /\b(take|offer|deal|how about|would you|could you do|for)\b|\$/i;
 
 const NEW_MS = 24 * 60 * 60 * 1000;
 const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -53,18 +58,14 @@ export default function Storefront() {
   const chatBox = useRef<HTMLDivElement>(null);
   // One id per visit's chat, so the shop can count haggling rounds and honour the prices it agreed to.
   const conversationId = useRef<string>(null);
+  // Every offer and answer so far in this chat, per product, so each reply can show the whole haggle.
+  const haggles = useRef(new Map<string, HaggleLine[]>());
 
   const listings = useMemo(() => shop?.listings ?? [], [shop]);
   const now = shop?.now ?? 0;
   const byId = useMemo(() => new Map(listings.map((l) => [l.id, l])), [listings]);
   const categories = useMemo(() => ["All", ...new Set(listings.map((l) => l.category))], [listings]);
   const makers = useMemo(() => [...new Set(listings.map(maker))].sort((a, b) => a.localeCompare(b)), [listings]);
-  // The hero's example: an item with a photo and a price worth haggling over. It skips the newest item, which
-  // already leads the shelf as the featured one.
-  const example = useMemo(() => {
-    const newest = listings.reduce<Product | undefined>((a, l) => (!a || l.createdAt > a.createdAt ? l : a), undefined);
-    return listings.find((l) => l.image && l.price >= 8 && l.stock > 0 && l.id !== newest?.id);
-  }, [listings]);
   const browsing = category === "All" && makerFilter === "All makers" && !query.trim();
 
   const visible = useMemo(() => {
@@ -132,20 +133,56 @@ export default function Storefront() {
       );
     }
     const mentioned = res.productIds.map((id) => byId.get(id)).filter((p): p is Product => !!p);
-    const offers = res.steps.filter((s) => s.tool === "evaluate_offer" && !s.error);
-    const hasExtra = res.cartAdds.length || mentioned.length || offers.length;
+    // Add this reply's offers and answers to each product's haggle record.
+    const haggled: string[] = [];
+    let lastVerdict: HaggleLine["verdict"];
+    for (const s of res.steps) {
+      if (s.tool !== "evaluate_offer" || s.error) continue;
+      let v: { id?: string; verdict?: HaggleLine["verdict"]; price?: number; counter?: number; final?: boolean } = {};
+      try {
+        v = JSON.parse(s.output);
+      } catch {
+        continue;
+      }
+      const id = v.id ?? String(s.input.id);
+      const offer = Number(s.input.offeredUnitPrice);
+      const answer = v.price ?? v.counter;
+      if (!byId.has(id) || !Number.isFinite(offer) || answer === undefined) continue;
+      const lines = haggles.current.get(id) ?? [];
+      lines.push({ who: "you", price: offer }, { who: "shop", price: answer, verdict: v.verdict, final: v.final });
+      haggles.current.set(id, lines);
+      if (!haggled.includes(id)) haggled.push(id);
+      lastVerdict = v.verdict;
+    }
+    // Accepting the shop's last counter puts it straight in the cart without a new offer check; close the record
+    // with your yes at that price so it gets its stamp.
+    for (const a of res.cartAdds) {
+      const lines = haggles.current.get(a.listingId);
+      const last = lines?.at(-1);
+      if (!lines || a.unitPrice >= a.listPrice || last?.verdict === "accept") continue;
+      lines.push({ who: "you", price: a.unitPrice, verdict: "accept" });
+      if (!haggled.includes(a.listingId)) haggled.push(a.listingId);
+      lastVerdict = "accept";
+    }
+    const mood: Mood =
+      lastVerdict === "accept" || res.cartAdds.length
+        ? "pleased"
+        : lastVerdict === "counter"
+          ? "hmm"
+          : lastVerdict === "decline"
+            ? "sorry"
+            : "idle";
+    const hasExtra = res.cartAdds.length || mentioned.length || haggled.length;
     return {
       text: res.reply,
       steps: res.steps,
+      mood,
       extra: hasExtra ? (
         <div className="space-y-3">
-          {offers.map((s, i) => {
-            let resolvedId = String(s.input.id);
-            try {
-              resolvedId = JSON.parse(s.output).id ?? resolvedId;
-            } catch {}
-            const p = byId.get(resolvedId);
-            return p ? <HaggleMeter key={i} p={p} step={s} /> : null;
+          {haggled.map((id) => {
+            const lines = haggles.current.get(id)!;
+            // A snapshot, so this message keeps showing the haggle as it stood at this point.
+            return <HaggleRecord key={id} p={byId.get(id)!} lines={[...lines]} />;
           })}
           {!res.cartAdds.length && mentioned.length > 0 && (
             <div className="scrollbar-none -mr-5 flex gap-3 overflow-x-auto pb-2 pr-5 pt-1">
@@ -163,7 +200,7 @@ export default function Storefront() {
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="lg:col-span-2">
-        <Hero example={example} onAsk={ask} onOpen={setOpen} />
+        <Hero onAsk={ask} />
       </div>
       <div className="min-w-0 space-y-7">
 
@@ -285,13 +322,18 @@ export default function Storefront() {
         <Chat
           ref={chat}
           className="h-[620px] lg:h-[calc(100vh-8.5rem)]"
-          title="The shopkeeper"
-          subtitle="Ask about anything on the shelf. Offers welcome."
-          intro="Hi there! Looking for anything in particular? I know every item on these shelves, and if a price feels a bit steep, make me an offer."
+          title={SHOPKEEPER}
+          subtitle="The shop's AI shopkeeper. Offers welcome."
+          intro={`Hi, I'm ${SHOPKEEPER}, the shop's AI shopkeeper. I know everything on these shelves. Looking for something? And if a price feels steep, make me an offer.`}
           suggestions={["What's popular?", "Anything under $10?", "Can I make an offer?"]}
+          busyLabel={(t) =>
+            /\d/.test(t) && OFFER_WORDS.test(t) ? `${SHOPKEEPER} is thinking over your offer` : `${SHOPKEEPER} is typing`
+          }
           send={send}
         />
       </div>
+
+      <MiraButton chatBox={chatBox} />
 
       {open && (
         <ProductModal
@@ -373,16 +415,7 @@ function SearchBar({
   );
 }
 
-// Prices for the hero's example haggle, worked out from the item's real tag so the numbers look like a real stall.
-function exampleHaggle(price: number) {
-  const half = (n: number) => Math.round(n * 2) / 2;
-  const offer = Math.max(1, half(price * 0.7));
-  const counter = half(price * 0.9);
-  const deal = half((offer + counter) / 2 + 0.25);
-  return { offer, counter, deal };
-}
-
-function Hero({ example, onAsk, onOpen }: { example?: Product; onAsk: (t: string) => void; onOpen: (p: Product) => void }) {
+function Hero({ onAsk }: { onAsk: (t: string) => void }) {
   const [q, setQ] = useState("");
   const [hint, setHint] = useState(0);
   useEffect(() => {
@@ -390,17 +423,17 @@ function Hero({ example, onAsk, onOpen }: { example?: Product; onAsk: (t: string
     return () => clearInterval(t);
   }, []);
   return (
-    <section className="grid grid-cols-1 items-end gap-10 border-b border-line pb-12 pt-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-10">
+    <section className="grid grid-cols-1 items-end gap-6 border-b border-line pb-8 pt-2 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:gap-12">
+      <h1 className="max-w-[14ch] font-display text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.84]">
+        Every price here is open to an offer.
+      </h1>
       <div>
-        <h1 className="max-w-[11ch] font-display text-[clamp(3.6rem,9vw,8.5rem)] leading-[0.82]">
-          Every price here is open to an offer.
-        </h1>
-        <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted">
-          Things made by small makers, and a shopkeeper who&apos;ll haggle with you. Tell it what you&apos;re after, or
+        <p className="text-[15px] leading-relaxed text-muted">
+          Things made by small makers. Tell {SHOPKEEPER}, the shop&apos;s AI shopkeeper, what you&apos;re after, or
           name your price on anything you see.
         </p>
         <form
-          className="mt-6 flex max-w-lg items-center gap-2 rounded-full border border-line-strong bg-paper p-1.5 pl-5 transition-colors focus-within:border-ink"
+          className="mt-4 flex items-center gap-2 rounded-full border border-line-strong bg-paper p-1.5 pl-5 transition-colors focus-within:border-ink"
           onSubmit={(e) => {
             e.preventDefault();
             if (q.trim()) onAsk(q.trim());
@@ -411,88 +444,37 @@ function Hero({ example, onAsk, onOpen }: { example?: Product; onAsk: (t: string
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={`I'm looking for ${PROMPTS[hint]}`}
-            aria-label="Ask the shopkeeper"
+            aria-label={`Ask ${SHOPKEEPER}`}
             className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none focus-visible:outline-none placeholder:text-muted"
           />
-          <button className="btn-ink shrink-0 rounded-full px-5 py-2 text-sm">
-            Ask<span className="hidden sm:inline"> the shopkeeper</span>
-          </button>
+          <button className="btn-ink shrink-0 rounded-full px-5 py-2 text-sm">Ask {SHOPKEEPER}</button>
         </form>
       </div>
-      {example && <HaggleDemo p={example} onOpen={() => onOpen(example)} />}
     </section>
   );
 }
 
-/**
- * The page's one orchestrated moment: a real item's tag swings in on its string, an example haggle plays out
- * underneath, and the agreed price is stamped on. With reduced motion it shows the finished state straight away.
- */
-function HaggleDemo({ p, onOpen }: { p: Product; onOpen: () => void }) {
-  const { offer, counter, deal } = exampleHaggle(p.price);
-  const [step, setStep] = useState(0);
+/** On phones the chat sits below the shelf; this keeps Mira one tap away until the chat itself is on screen. */
+function MiraButton({ chatBox }: { chatBox: React.RefObject<HTMLDivElement | null> }) {
+  const [chatVisible, setChatVisible] = useState(false);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const t = setTimeout(() => setStep(4), 0);
-      return () => clearTimeout(t);
-    }
-    const timers = [900, 1900, 2900, 3900].map((ms, i) => setTimeout(() => setStep(i + 1), ms));
-    return () => timers.forEach(clearTimeout);
-  }, []);
-  const lines: [string, string][] = [
-    ["You", `Would you take ${usd(offer)}?`],
-    ["Shop", `It's handmade. I could do ${usd(counter)}.`],
-    ["You", `Meet me at ${usd(deal)}?`],
-  ];
+    const el = chatBox.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setChatVisible(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [chatBox]);
   return (
-    <figure className="relative mx-auto w-full max-w-[17rem] sm:max-w-sm md:mx-0 md:justify-self-end">
-      <div className="tag-swing flex flex-col items-center">
-        <svg width="2" height="44" aria-hidden className="text-line-strong">
-          <line x1="1" y1="0" x2="1" y2="44" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-        <button
-          onClick={onOpen}
-          className="group w-full rounded-[6px] bg-kraft p-3 pb-4 text-left text-ink shadow-[0_18px_40px_-24px_rgb(60_40_20/0.45)] dark:shadow-none dark:ring-1 dark:ring-line"
-        >
-          <span className="mx-auto mb-3 block h-3 w-3 rounded-full bg-background ring-1 ring-[var(--kraft-line)]" aria-hidden />
-          <span className="block aspect-[5/3] overflow-hidden rounded-[3px] bg-paper">
-            {p.image && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.image} alt="" className="h-full w-full object-cover" />
-            )}
-          </span>
-          <span className="mt-3 flex items-end justify-between gap-3">
-            <span className="min-w-0">
-              <span className="block truncate font-display text-2xl leading-none">{p.title}</span>
-              <span className="mt-1 block text-xs text-muted">Made by {maker(p)}</span>
-            </span>
-            <span className="relative shrink-0 text-right font-display leading-none">
-              <span className={`block text-3xl transition-[opacity,font-size] duration-300 ${step === 4 ? "tag-strike text-xl opacity-50" : ""}`}>
-                {usd(p.price)}
-              </span>
-              {step === 4 && <span className="haggle-line block text-4xl text-brand">{usd(deal)}</span>}
-            </span>
-          </span>
-        </button>
-      </div>
-      <figcaption className="mt-5 min-h-[7.5rem] space-y-1.5 text-sm" aria-live="polite">
-        {lines.slice(0, Math.min(step, 3)).map(([who, text], i) => (
-          <div key={i} className={`haggle-line flex gap-3 ${who === "Shop" ? "text-ink" : "text-muted"}`}>
-            <span className="w-9 shrink-0 font-medium text-ink">{who}</span>
-            <span>{text}</span>
-          </div>
-        ))}
-        {step === 4 && (
-          <div className="flex items-center gap-3 pt-1">
-            <span className="w-9 shrink-0 font-medium">Shop</span>
-            <span className="haggle-stamp inline-block rounded-[4px] border-2 border-brand px-2 py-0.5 font-display text-xl leading-none text-brand">
-              Deal at {usd(deal)}
-            </span>
-          </div>
-        )}
-        <p className="pt-2 text-xs text-muted">An example. Each maker decides how low they&apos;ll go.</p>
-      </figcaption>
-    </figure>
+    <button
+      onClick={() => chatBox.current?.scrollIntoView({ behavior: "smooth" })}
+      aria-label={`Talk to ${SHOPKEEPER}, the AI shopkeeper`}
+      className={`fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full border border-line bg-paper py-1.5 pl-1.5 pr-4 text-sm shadow-[0_10px_30px_-12px_rgb(0_0_0/0.35)] transition-[opacity,transform] duration-300 active:scale-[0.96] lg:hidden ${
+        chatVisible ? "pointer-events-none translate-y-3 opacity-0" : "opacity-100"
+      }`}
+    >
+      <Face size={32} />
+      Ask {SHOPKEEPER}
+    </button>
   );
 }
 
@@ -636,51 +618,65 @@ function OfferDialog({ p, onClose, onSend }: { p: Product; onClose: () => void; 
 }
 
 /** Where the offer and the shop's answer sit against the tag price. */
-function HaggleMeter({ p, step }: { p: Product; step: Step }) {
-  let v: { verdict?: string; price?: number; counter?: number; final?: boolean; round?: number } = {};
-  try {
-    v = JSON.parse(step.output);
-  } catch {}
-  const offer = Number(step.input.offeredUnitPrice);
-  const answer = v.price ?? v.counter ?? p.price;
-  const lo = p.price * 0.5;
-  const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - lo) / (p.price - lo)) * 100))}%`;
-  const accepted = v.verdict === "accept";
+/**
+ * A haggle written out like a ledger on a kraft tag: the price on the tag, then every offer and answer in order.
+ * When the shop says yes, the tag price is struck through and the agreed price is stamped on.
+ */
+function HaggleRecord({ p, lines }: { p: Product; lines: HaggleLine[] }) {
+  const last = lines[lines.length - 1];
+  const deal = last?.verdict === "accept" ? last.price : undefined;
+  const note = (l: HaggleLine) =>
+    l.who === "you"
+      ? l.verdict === "accept"
+        ? "accepted"
+        : ""
+      : l.verdict === "accept"
+        ? "yes"
+        : l.verdict === "decline"
+          ? "not at that price"
+          : l.final
+            ? "best and final"
+            : "counter-offer";
   return (
-    <div className="rounded-2xl border border-dashed border-line-strong bg-paper p-4">
-      <div className="mb-6 flex items-center justify-between">
-        <span className="text-xs text-muted">{p.title}</span>
-        <span className="eyebrow">
-          {accepted
-            ? "deal! 🤝"
-            : v.final
-              ? "best & final"
-              : v.verdict === "counter"
-                ? `counter-offer${v.round && v.round > 1 ? ` · round ${v.round}` : ""}`
-                : "not this time"}
+    <div className="rounded-[6px] bg-kraft p-4 text-ink dark:ring-1 dark:ring-line">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate font-display text-xl leading-none">{p.title}</span>
+        <span className="shrink-0 text-xs text-muted">
+          on the tag{" "}
+          <span className={`font-display text-xl text-ink ${deal !== undefined ? "tag-strike opacity-60" : ""}`}>{usd(p.price)}</span>
         </span>
       </div>
-      <div className="relative mx-6 h-1.5 rounded-full bg-surface-strong">
-        <div
-          className="absolute h-1.5 rounded-full bg-accent"
-          style={{ left: pos(Math.min(offer, answer)), right: `calc(100% - ${pos(Math.max(offer, answer))})` }}
-        />
-        <Marker at={pos(offer)} label={`you ${usd(offer)}`} tone="bg-brand" top />
-        <Marker at={pos(answer)} label={`${accepted ? "agreed" : "shop"} ${usd(answer)}`} tone="bg-ok" />
-        {answer !== p.price && <Marker at="100%" label={`tag ${usd(p.price)}`} tone="bg-paper" top />}
-      </div>
-      <div className="h-6" />
-    </div>
-  );
-}
-
-function Marker({ at, label, tone, top }: { at: string; label: string; tone: string; top?: boolean }) {
-  return (
-    <div className="absolute -translate-x-1/2" style={{ left: at, top: -6 }}>
-      <div className={`h-4 w-4 rounded-full border border-line ${tone}`} />
-      <div className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] text-ink ${top ? "-top-5" : "top-5"}`}>
-        {label}
-      </div>
+      <ol className="mt-3 space-y-1 border-t border-[var(--kraft-line)] pt-3 text-sm">
+        {lines.map((l, i) => {
+          const fresh = i >= lines.length - 2;
+          return (
+            <li
+              key={i}
+              className={`flex items-baseline gap-3 ${fresh ? "haggle-line" : ""}`}
+              style={fresh ? { animationDelay: `${(i - (lines.length - 2)) * 350}ms` } : undefined}
+            >
+              <span className="w-10 shrink-0 text-muted">{l.who === "you" ? "You" : SHOPKEEPER}</span>
+              <span className="font-display text-lg leading-none tabular-nums">{usd(l.price)}</span>
+              <span className="text-xs text-muted">{note(l)}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {deal !== undefined && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span
+            className="haggle-stamp inline-block rounded-[4px] border-2 border-brand px-2.5 py-1 font-display text-2xl leading-none text-brand"
+            style={{ animationDelay: "700ms" }}
+          >
+            Deal at {usd(deal)}
+          </span>
+          {deal < p.price && (
+            <span className="haggle-line text-xs text-muted" style={{ animationDelay: "1000ms" }}>
+              {usd(p.price - deal)} off the tag
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -711,37 +707,22 @@ function MiniProduct({ p, onOpen }: { p: Product; onOpen: () => void }) {
 
 /** What the shopkeeper just put in the cart, styled as a paper till slip. Paying happens in the cart. */
 function CartSlip({ lines, onOpenCart }: { lines: CartAdd[]; onOpenCart: () => void }) {
+  const names = lines.map((l) => (l.quantity > 1 ? `${l.quantity} × ${l.title}` : l.title)).join(", ");
   const total = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
   return (
-    <div className="card relative rounded-xl bg-paper font-mono text-[12px]">
-      <div className="p-4 pb-3">
-        <div className="text-center">
-          <div className="font-display text-2xl not-italic">Koolcart</div>
-          <div className="text-[10px] uppercase tracking-[.2em] text-muted">added to your cart</div>
-        </div>
-        <div className="perforated my-3" />
-        {lines.map((l, i) => (
-          <div key={i} className="flex justify-between gap-3">
-            <span className="truncate">
-              {l.quantity} × {l.title}
-            </span>
-            <span className="shrink-0 tabular-nums">
-              {l.unitPrice < l.listPrice && <s className="mr-1.5 opacity-50">{usd(l.listPrice * l.quantity)}</s>}
-              {usd(l.unitPrice * l.quantity)}
-            </span>
-          </div>
-        ))}
-        <div className="perforated my-3" />
-        <div className="flex items-baseline justify-between">
-          <span className="uppercase tracking-widest">Total</span>
-          <span className="font-display text-3xl tabular-nums">{usd(total)}</span>
+    <div className="flex items-center gap-3 rounded-[6px] border border-line bg-paper p-3">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-ok" aria-hidden>
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <div className="min-w-0 flex-1 text-sm">
+        <div className="truncate">{names}</div>
+        <div className="text-xs text-muted">
+          In your cart for <span className="tabular-nums text-ink">{usd(total)}</span>
         </div>
       </div>
-      <div className="border-t border-dashed border-line p-3 font-sans">
-        <button onClick={onOpenCart} className="btn-ink h-11 w-full rounded-full text-sm font-semibold">
-          Open cart to pay
-        </button>
-      </div>
+      <button onClick={onOpenCart} className="btn-line shrink-0 rounded-full px-3.5 py-1.5 text-sm">
+        View cart
+      </button>
     </div>
   );
 }

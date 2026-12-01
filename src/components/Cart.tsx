@@ -218,7 +218,7 @@ function CartDrawer() {
                 <RollingNumber to={subtotal} mode="roll" trigger="load" duration={0.6} prefix="$" decimals={2} />
               </span>
             </div>
-            <p className="text-xs text-muted">Free returns within 30 days. Want a better price? Haggle with the shopkeeper and the deal lands here.</p>
+            <p className="text-xs text-muted">Free returns within 30 days. Want a better price? Haggle with Mira and the deal lands here.</p>
             <Checkout
               amount={subtotal}
               createOrder={async () => {
