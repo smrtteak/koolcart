@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Chat, postJSON, useLive, wire, type ChatHandle, type Step, type Turn } from "@/components/Chat";
+import { Chat, postJSON, shrinkImage, useLive, wire, type ChatHandle, type Step, type Turn } from "@/components/Chat";
 import { usePayPalConfig } from "@/components/PayPalCheckout";
 import RollingNumber from "@/components/bits/CountUp";
 
@@ -149,7 +149,9 @@ function Studio({
   );
   const [tab, setTab] = useState<"shelf" | "orders" | "returns">("shelf");
   const [busyId, setBusyId] = useState<string>();
+  const [listing, setListing] = useState(false);
   const chat = useRef<ChatHandle>(null);
+  const chatBox = useRef<HTMLDivElement>(null);
   const freshOrders = useFreshIds(data?.orders?.map((o) => o.id));
 
   // The passcode changed on the server or was wrong, or the name was rejected: ask again.
@@ -208,7 +210,7 @@ function Studio({
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
-      <div className="lg:sticky lg:top-24 lg:self-start">
+      <div ref={chatBox} className="scroll-mt-28 lg:sticky lg:top-24 lg:self-start">
         <Chat
           ref={chat}
           className="h-[600px] lg:h-[calc(100vh-8.5rem)]"
@@ -234,10 +236,35 @@ function Studio({
             </div>
             <h1 className="font-display text-5xl leading-none sm:text-6xl">{name}&apos;s shelf</h1>
           </div>
-          <Link href="/" className="btn-line rounded-full px-4 py-2 text-sm hover:border-brand hover:text-brand">
-            See the shop →
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/" className="btn-line rounded-full px-4 py-2 text-sm">
+              See the shop →
+            </Link>
+            <button
+              onClick={() => setListing((v) => !v)}
+              aria-expanded={listing}
+              className="btn-ink rounded-full px-4 py-2 text-sm"
+            >
+              {listing ? "Close" : "+ Sell something"}
+            </button>
+          </div>
         </div>
+
+        {listing && (
+          <NewListing
+            onCancel={() => setListing(false)}
+            onSubmit={async (text, photo) => {
+              // On small screens the chat sits above this column; bring it into view so the seller sees the AI working.
+              if (window.matchMedia("(max-width: 1023px)").matches) chatBox.current?.scrollIntoView({ behavior: "smooth" });
+              const sent = (await chat.current?.send(text, photo)) ?? false;
+              if (sent) {
+                setListing(false);
+                setTab("shelf");
+              }
+              return sent;
+            }}
+          />
+        )}
 
         {demoResetHours && (
           <div className="card-soft -rotate-[0.4deg] rounded-2xl bg-tint-amber px-4 py-3 text-sm">
@@ -295,7 +322,7 @@ function Studio({
         </div>
 
         {tab === "shelf" && (
-          <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
             {data && listings.length === 0 && (
               <Empty title="Nothing on the shelf yet." text="Tell the helper about something you want to sell." />
             )}
@@ -717,6 +744,226 @@ function PriceEditor({
         >
           Not sure? Ask the helper
         </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * The "sell something" form: photo, a few words, price and lowest price. The shop helper does the rest:
+ * it writes the title, description, category and tags, then puts the item on the shelf at exactly these prices.
+ */
+function NewListing({
+  onSubmit,
+  onCancel,
+}: {
+  onSubmit: (text: string, photo?: string) => Promise<boolean>;
+  onCancel: () => void;
+}) {
+  const [photo, setPhoto] = useState<string>();
+  const [about, setAbout] = useState("");
+  const [price, setPrice] = useState("");
+  const [off, setOff] = useState<number | "custom">(0.15);
+  const [floor, setFloor] = useState("");
+  const [stock, setStock] = useState("1");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const p = Number(price);
+  const priceOk = price.trim() !== "" && Number.isFinite(p) && p > 0;
+  const lowest = off === "custom" ? Number(floor) : round2(p * (1 - off));
+  const floorOk = !priceOk || (Number.isFinite(lowest) && lowest > 0 && lowest <= p);
+  const qty = Math.max(1, Math.trunc(Number(stock)) || 1);
+
+  async function pick(file?: File) {
+    if (!file) return;
+    try {
+      setPhoto(await shrinkImage(file));
+    } catch {
+      setError("That photo couldn't be read. Try a JPG or PNG.");
+    }
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (!about.trim()) return setError("Say a few words about it first.");
+    if (price.trim() && !priceOk) return setError("The price tag should be a number, like 18 or 18.50.");
+    if (!floorOk) return setError("Your lowest price can't be above the price tag.");
+    const lines = [
+      `Please list this: ${about.trim()}`,
+      priceOk
+        ? `Price $${round2(p).toFixed(2)}, lowest $${round2(lowest).toFixed(2)} when haggling, ${qty} in stock.`
+        : `Not sure on price: suggest a fair one and set the lowest to 85% of it. ${qty} in stock.`,
+      "(Write the title, description, category and tags from my notes and photo, keep these prices, and list it without asking first.)",
+    ];
+    setBusy(true);
+    try {
+      const sent = await onSubmit(lines.join("\n"), photo);
+      if (!sent) setError("The helper is still busy with your last message. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field = "rounded-xl border border-line bg-paper focus-within:border-brand transition-colors";
+
+  return (
+    <form
+      onSubmit={submit}
+      aria-label="Sell something"
+      className="card animate-[rise_.3s_ease-out_both] grid grid-cols-1 gap-5 rounded-[24px] p-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:p-6"
+    >
+      <div className="sm:row-span-2">
+        <div className="mb-1.5 text-sm font-medium">Photo</div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            pick(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            pick(e.dataTransfer.files?.[0]);
+          }}
+          className="group relative flex aspect-[4/3] w-full sm:aspect-square items-center justify-center overflow-hidden rounded-[16px] border border-dashed border-line-strong bg-surface text-muted transition-colors hover:border-brand hover:text-ink"
+        >
+          {photo ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo} alt="Your item" className="h-full w-full object-cover" />
+              <span className="absolute bottom-2 rounded-full bg-paper/90 px-2.5 py-1 text-xs text-ink opacity-0 transition-opacity group-hover:opacity-100">
+                Change photo
+              </span>
+            </>
+          ) : (
+            <span className="flex flex-col items-center gap-2 px-3 text-center text-xs">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              Add a photo
+              <span className="opacity-70">tap or drop one here</span>
+            </span>
+          )}
+        </button>
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <div className="eyebrow text-brand">sell something</div>
+          <h2 className="font-display text-2xl">What are you selling?</h2>
+        </div>
+        <label className="block">
+          <span className="text-sm font-medium">A few words about it</span>
+          <textarea
+            value={about}
+            onChange={(e) => setAbout(e.target.value)}
+            rows={3}
+            maxLength={600}
+            placeholder="e.g. Hand-knitted wool beanie, mustard yellow, fits most adults. Made it this winter."
+            className={`${field} mt-1.5 block w-full resize-none px-3 py-2.5 text-sm placeholder:text-muted focus-visible:outline-none`}
+          />
+          <span className="mt-1 block text-xs text-muted">Don&apos;t worry about wording. The helper writes the title and description.</span>
+        </label>
+      </div>
+
+      <div className="space-y-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-3">
+          <label className="block">
+            <span className="text-sm font-medium">Price tag</span>
+            <span className={`${field} mt-1.5 flex items-center px-3`}>
+              <span className="text-muted">$</span>
+              <input
+                inputMode="decimal"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="leave empty for a suggestion"
+                className="w-full bg-transparent px-1 py-2.5 text-sm tabular-nums placeholder:text-muted focus-visible:outline-none"
+              />
+            </span>
+          </label>
+          <label className="block">
+            <span className="text-sm font-medium">How many</span>
+            <input
+              inputMode="numeric"
+              value={stock}
+              onChange={(e) => setStock(e.target.value)}
+              className={`${field} mt-1.5 block w-full px-3 py-2.5 text-sm tabular-nums focus-visible:outline-none`}
+            />
+          </label>
+        </div>
+
+        <div>
+          <div className="text-sm font-medium">Lowest price when someone haggles</div>
+          <div className="mt-0.5 text-xs text-muted">
+            Shoppers can make offers. The shop&apos;s AI will never sell below this.
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+            {[...FLOOR_PRESETS.map((x) => ({ key: x.off as number | "custom", label: x.label, hint: x.hint })), { key: "custom" as const, label: "My own", hint: "type it" }].map(
+              (x) => {
+                const on = off === x.key;
+                const amount = x.key === "custom" ? null : priceOk ? usd(round2(p * (1 - x.key))) : null;
+                return (
+                  <button
+                    type="button"
+                    key={String(x.key)}
+                    onClick={() => {
+                      setOff(x.key);
+                      if (x.key === "custom" && priceOk && !floor) setFloor(round2(p * 0.85).toFixed(2));
+                    }}
+                    className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                      on ? "border-ink bg-ink text-paper" : "border-line bg-paper hover:border-line-strong"
+                    }`}
+                  >
+                    <div className="text-xs font-medium">{x.label}</div>
+                    <div className={`text-[11px] tabular-nums ${on ? "opacity-70" : "text-muted"}`}>{amount ?? x.hint}</div>
+                  </button>
+                );
+              },
+            )}
+          </div>
+          {off === "custom" && (
+            <label className={`${field} mt-2 flex items-center px-3`}>
+              <span className="text-muted">$</span>
+              <input
+                inputMode="decimal"
+                value={floor}
+                onChange={(e) => setFloor(e.target.value)}
+                aria-label="Lowest price"
+                placeholder="lowest you'll take"
+                className="w-full bg-transparent px-1 py-2 text-sm tabular-nums placeholder:text-muted focus-visible:outline-none"
+              />
+            </label>
+          )}
+          <div className="mt-2 text-xs text-muted tabular-nums">
+            {priceOk && floorOk
+              ? `Tagged ${usd(round2(p))}, and the AI can come down to ${usd(round2(lowest))}.`
+              : !priceOk
+                ? "Add a price tag to see the numbers, or leave it empty and the helper will suggest one."
+                : "Your lowest price can't be above the price tag."}
+          </div>
+        </div>
+
+        {error && <div className="text-sm text-warn">{error}</div>}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button disabled={busy} className="btn-ink rounded-full px-5 py-2.5 text-sm disabled:opacity-50">
+            {busy ? "Writing it up…" : "Put it on the shelf"}
+          </button>
+          <button type="button" onClick={onCancel} className="btn-line rounded-full px-4 py-2.5 text-sm">
+            Cancel
+          </button>
+        </div>
       </div>
     </form>
   );

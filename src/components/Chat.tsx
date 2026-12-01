@@ -15,17 +15,32 @@ export type Turn = {
 };
 
 /** Lets the page push a message into the chat (e.g. from a product card button). */
-export type ChatHandle = { send: (text: string) => void };
+/** send() resolves true once the reply is in, or false if the chat was busy or the message was empty. */
+export type ChatHandle = { send: (text: string, image?: string) => Promise<boolean> };
 
 /** Downscale a photo in the browser so it's cheap to send to the model and store. */
-async function shrinkImage(file: File, max = 640): Promise<string> {
-  const bitmap = await createImageBitmap(file);
+export async function shrinkImage(file: File, max = 640): Promise<string> {
+  const bitmap = await createImageBitmap(file).catch(() => loadImage(file));
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", 0.82);
+}
+
+/** Fallback for formats createImageBitmap can't decode everywhere (SVG, some HEIC/AVIF builds). */
+async function loadImage(file: File): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (!img.width) Object.assign(img, { width: 640, height: 640 });
+    return img;
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }
 
 const money = (v: unknown) => (typeof v === "number" ? `$${v.toFixed(2)}` : "");
@@ -139,9 +154,9 @@ export function Chat({
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [turns, busy]);
 
-  async function submit(text: string) {
-    if ((!text.trim() && !image) || busy) return;
-    const next: Turn[] = [...turns, { role: "user", text: text.trim(), image }];
+  async function submit(text: string, photo = image) {
+    if ((!text.trim() && !photo) || busy) return false;
+    const next: Turn[] = [...turns, { role: "user", text: text.trim(), image: photo }];
     setTurns(next);
     setInput("");
     setImage(undefined);
@@ -154,9 +169,10 @@ export function Chat({
     } finally {
       setBusy(false);
     }
+    return true;
   }
 
-  useImperativeHandle(ref, () => ({ send: (text) => submit(text) }));
+  useImperativeHandle(ref, () => ({ send: (text, photo) => submit(text, photo ?? image) }));
 
   return (
     <section className={`card flex flex-col overflow-hidden rounded-[24px] ${className}`}>
@@ -242,7 +258,7 @@ export function Chat({
                 className="hidden"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
-                  if (f) setImage(await shrinkImage(f));
+                  if (f) setImage(await shrinkImage(f).catch(() => undefined));
                   e.target.value = "";
                 }}
               />
