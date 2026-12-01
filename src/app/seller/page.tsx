@@ -234,13 +234,13 @@ function Studio({
             </button>
           </div>
           <div className="flex gap-2">
-            <Link href="/" className="btn-line rounded-full px-4 py-2 text-sm">
+            <Link href="/" className="btn-line px-4 py-2 text-sm">
               See the shop
             </Link>
             <button
               onClick={() => setListing((v) => !v)}
               aria-expanded={listing}
-              className="btn-ink rounded-full px-4 py-2 text-sm"
+              className="btn-ink px-4 py-2 text-sm"
             >
               {listing ? "Close" : "+ Sell something"}
             </button>
@@ -264,7 +264,7 @@ function Studio({
         )}
 
         {demoResetHours && (
-          <div className="card-soft -rotate-[0.4deg] rounded-2xl bg-tint-amber px-4 py-3 text-sm">
+          <div className="card-soft -rotate-[0.4deg] bg-tint-amber px-4 py-3 text-sm">
             <span className="eyebrow">psst, this is a demo shop.</span>{" "}
             <span className="text-muted">
               Go ahead and list, edit or refund things. Everything resets to the starter shelf every{" "}
@@ -306,13 +306,13 @@ function Studio({
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`relative -mb-px rounded-t-xl border px-4 py-2 text-sm transition ${
+              className={`relative -mb-px border px-4 py-2 text-sm transition ${
                 tab === t ? "border-line-strong border-b-background bg-background font-medium" : "border-transparent text-muted hover:text-ink"
               }`}
             >
               {label}
               {t === "orders" && freshOrders.size > 0 && tab !== "orders" && (
-                <span className="sticker absolute -right-2 -top-2 rounded-full bg-accent px-1.5 eyebrow">new!</span>
+                <span className="sticker absolute -right-2 -top-2 bg-accent px-1.5 eyebrow">new!</span>
               )}
             </button>
           ))}
@@ -326,10 +326,10 @@ function Studio({
             {listings.map((l, i) => (
               <div
                 key={l.id}
-                className="card animate-[rise_.4s_ease-out_both] rounded-[20px] p-3"
+                className="card animate-[rise_.4s_ease-out_both] p-3"
                 style={{ animationDelay: `${i * 50}ms` }}
               >
-                <div className="relative h-36 overflow-hidden rounded-[12px] border border-line bg-background">
+                <div className="relative h-36 overflow-hidden border border-line bg-background">
                   {l.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={l.image} alt="" className="h-full w-full object-cover" />
@@ -339,7 +339,7 @@ function Studio({
                     </span>
                   )}
                   {l.paypalProductId && (
-                    <span className="absolute bottom-2 left-2 rounded-full bg-paper/90 px-2 py-0.5 text-[10px] font-semibold italic text-brand-deep">
+                    <span className="absolute bottom-2 left-2 bg-paper/90 px-2 py-0.5 text-[10px] font-semibold italic text-brand-deep">
                       in PayPal catalog
                     </span>
                   )}
@@ -374,7 +374,7 @@ function Studio({
                         {HAGGLE.find((h) => h.style === (l.haggleStyle ?? "fair"))?.hint}
                       </span>
                     </div>
-                    <div className="flex rounded-full border border-line p-0.5" role="radiogroup" aria-label="Haggling style">
+                    <div className="flex border border-line p-0.5" role="radiogroup" aria-label="Haggling style">
                       {HAGGLE.map((h) => {
                         const on = (l.haggleStyle ?? "fair") === h.style;
                         return (
@@ -385,7 +385,7 @@ function Studio({
                             title={h.hint}
                             disabled={busyId === l.id}
                             onClick={() => !on && act(l.id, () => patchJSON(`/api/listings/${l.id}`, { haggleStyle: h.style }))}
-                            className={`flex-1 rounded-full py-1 text-xs transition ${
+                            className={`flex-1 py-1 text-xs transition ${
                               on ? "bg-ink text-paper" : "text-muted hover:text-ink"
                             }`}
                           >
@@ -436,7 +436,7 @@ function Studio({
         )}
 
         {tab === "orders" && (
-          <div className="card-soft divide-y divide-line overflow-hidden rounded-[20px]">
+          <div className="card-soft divide-y divide-line overflow-hidden">
             {orders.length === 0 && <div className="p-8 text-center text-muted">No orders yet.</div>}
             {orders.map((o) => {
               const [label, color] = orderStatus[o.status] ?? [o.status, "bg-paper"];
@@ -459,7 +459,7 @@ function Studio({
                       {o.refundedAmount ? ` · refunded ${usd(o.refundedAmount)}` : ""}
                     </div>
                   </div>
-                  <span className={`sticker rounded-full px-2.5 eyebrow ${color}`}>{label}</span>
+                  <span className={`sticker px-2.5 eyebrow ${color}`}>{label}</span>
                   {refundable && (
                     <button
                       disabled={busyId === o.id}
@@ -467,7 +467,7 @@ function Studio({
                         confirm(`Refund ${usd(o.total - (o.refundedAmount ?? 0))} to the buyer?`) &&
                         act(o.id, () => postJSON(`/api/orders/${o.id}/refund`, {}, headers))
                       }
-                      className="btn-line rounded-full px-3 py-1 text-xs hover:bg-tint-rose disabled:opacity-40"
+                      className="btn-line px-3 py-1 text-xs hover:bg-tint-rose disabled:opacity-40"
                     >
                       {busyId === o.id ? "refunding…" : "Refund"}
                     </button>
@@ -487,10 +487,10 @@ function Studio({
               const order = orders.find((o) => o.id === r.orderId);
               const [label, color] = returnStatus[r.status];
               return (
-                <div key={r.id} className="card rounded-[20px] p-5">
+                <div key={r.id} className="card p-5">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="font-display text-2xl capitalize">{r.type}</span>
-                    <span className={`sticker rounded-full px-2.5 eyebrow ${color}`}>{label}</span>
+                    <span className={`sticker px-2.5 eyebrow ${color}`}>{label}</span>
                     <span className="ml-auto font-mono text-xs text-muted">{r.id}</span>
                   </div>
                   <div className="mt-2 text-sm">
@@ -512,14 +512,14 @@ function Studio({
                             confirm(`Approve and refund ${order ? usd(order.total) : "the order"}?`)) &&
                           act(r.id, () => patchJSON(`/api/returns/${r.id}`, { action: "approve" }))
                         }
-                        className="btn-ink rounded-full px-4 py-2 text-sm disabled:opacity-40"
+                        className="btn-ink px-4 py-2 text-sm disabled:opacity-40"
                       >
                         {busyId === r.id ? "working…" : r.type === "return" ? "Approve & refund" : "Approve exchange"}
                       </button>
                       <button
                         disabled={busyId === r.id}
                         onClick={() => act(r.id, () => patchJSON(`/api/returns/${r.id}`, { action: "decline" }))}
-                        className="btn-line rounded-full px-4 py-2 text-sm disabled:opacity-40"
+                        className="btn-line px-4 py-2 text-sm disabled:opacity-40"
                       >
                         Decline
                       </button>
@@ -562,7 +562,7 @@ function CountUp({ value, money }: { value: number; money?: boolean }) {
 /** One headline number on the seller dashboard. */
 function Note({ label, value }: { label: string; value: React.ReactNode; color?: string; rotate?: number }) {
   return (
-    <div className="card rounded-2xl p-4">
+    <div className="card p-4">
       <div className="eyebrow leading-tight">{label}</div>
       <div className="mt-2 font-display text-3xl tabular-nums leading-none">{value}</div>
     </div>
@@ -571,8 +571,8 @@ function Note({ label, value }: { label: string; value: React.ReactNode; color?:
 
 function ListingPreview({ l }: { l: Listing }) {
   return (
-    <div className="card flex gap-3 rounded-2xl p-2.5">
-      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-background font-display text-2xl text-ink/30">
+    <div className="card flex gap-3 p-2.5">
+      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden border border-line bg-background font-display text-2xl text-ink/30">
         {l.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={l.image} alt="" className="h-full w-full object-cover" />
@@ -667,11 +667,11 @@ function PriceEditor({
         await onSave(round2(p), round2(f));
         setOpen(false);
       }}
-      className="animate-[fadeIn_.2s_ease-out_both] space-y-3 rounded-[12px] border border-line bg-surface p-3"
+      className="animate-[fadeIn_.2s_ease-out_both] space-y-3 border border-line bg-surface p-3"
     >
       <label className="block">
         <span className="text-xs text-muted">Price tag</span>
-        <div className="mt-1 flex items-center rounded-lg border border-line bg-paper px-2.5 focus-within:border-brand">
+        <div className="mt-1 flex items-center border border-line bg-paper px-2.5 focus-within:border-brand">
           <span className="text-muted">$</span>
           <input
             inputMode="decimal"
@@ -693,7 +693,7 @@ function PriceEditor({
                 key={x.off}
                 disabled={!priceOk}
                 onClick={() => setFloor(round2(p * (1 - x.off)).toFixed(2))}
-                className={`rounded-lg border px-2 py-1.5 text-left transition-colors disabled:opacity-40 ${
+                className={`border px-2 py-1.5 text-left transition-colors disabled:opacity-40 ${
                   on ? "border-ink bg-ink text-paper" : "border-line bg-paper hover:border-line-strong"
                 }`}
               >
@@ -707,7 +707,7 @@ function PriceEditor({
         </div>
         <label className="mt-2 flex items-center gap-2 text-xs text-muted">
           or exactly
-          <span className="flex flex-1 items-center rounded-lg border border-line bg-paper px-2 focus-within:border-brand">
+          <span className="flex flex-1 items-center border border-line bg-paper px-2 focus-within:border-brand">
             $
             <input
               inputMode="decimal"
@@ -724,11 +724,11 @@ function PriceEditor({
       <div className="flex items-center gap-2">
         <button
           disabled={busy || !priceOk || !floorOk || !changed}
-          className="btn-ink rounded-full px-4 py-1.5 text-xs disabled:opacity-40"
+          className="btn-ink px-4 py-1.5 text-xs disabled:opacity-40"
         >
           {busy ? "Saving…" : "Save"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="btn-line rounded-full px-4 py-1.5 text-xs">
+        <button type="button" onClick={() => setOpen(false)} className="btn-line px-4 py-1.5 text-xs">
           Cancel
         </button>
         <button
@@ -804,13 +804,13 @@ function NewListing({
     }
   }
 
-  const field = "rounded-xl border border-line bg-paper focus-within:border-brand transition-colors";
+  const field = "border border-line bg-paper focus-within:border-brand transition-colors";
 
   return (
     <form
       onSubmit={submit}
       aria-label="Sell something"
-      className="card animate-[rise_.3s_ease-out_both] grid grid-cols-1 gap-5 rounded-[24px] p-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:p-6"
+      className="card animate-[rise_.3s_ease-out_both] grid grid-cols-1 gap-5 p-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:p-6"
     >
       <div className="sm:row-span-2">
         <div className="mb-1.5 text-sm font-medium">Photo</div>
@@ -832,13 +832,13 @@ function NewListing({
             e.preventDefault();
             pick(e.dataTransfer.files?.[0]);
           }}
-          className="group relative flex aspect-[4/3] w-full sm:aspect-square items-center justify-center overflow-hidden rounded-[16px] border border-dashed border-line-strong bg-surface text-muted transition-colors hover:border-brand hover:text-ink"
+          className="group relative flex aspect-[4/3] w-full sm:aspect-square items-center justify-center overflow-hidden border border-dashed border-line-strong bg-surface text-muted transition-colors hover:border-brand hover:text-ink"
         >
           {photo ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo} alt="Your item" className="h-full w-full object-cover" />
-              <span className="absolute bottom-2 rounded-full bg-paper/90 px-2.5 py-1 text-xs text-ink opacity-0 transition-opacity group-hover:opacity-100">
+              <span className="absolute bottom-2 bg-paper/90 px-2.5 py-1 text-xs text-ink opacity-0 transition-opacity group-hover:opacity-100">
                 Change photo
               </span>
             </>
@@ -917,7 +917,7 @@ function NewListing({
                       setOff(x.key);
                       if (x.key === "custom" && priceOk && !floor) setFloor(round2(p * 0.85).toFixed(2));
                     }}
-                    className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                    className={`border px-2.5 py-2 text-left transition-colors ${
                       on ? "border-ink bg-ink text-paper" : "border-line bg-paper hover:border-line-strong"
                     }`}
                   >
@@ -953,10 +953,10 @@ function NewListing({
         {error && <div className="text-sm text-warn">{error}</div>}
 
         <div className="flex flex-wrap items-center gap-2">
-          <button disabled={busy} className="btn-ink rounded-full px-5 py-2.5 text-sm disabled:opacity-50">
+          <button disabled={busy} className="btn-ink px-5 py-2.5 text-sm disabled:opacity-50">
             {busy ? "Writing it up…" : "Put it on the shelf"}
           </button>
-          <button type="button" onClick={onCancel} className="btn-line rounded-full px-4 py-2.5 text-sm">
+          <button type="button" onClick={onCancel} className="btn-line px-4 py-2.5 text-sm">
             Cancel
           </button>
         </div>
@@ -970,7 +970,7 @@ function SmallButton({ label, onClick, disabled }: { label: string; onClick: () 
     <button
       onClick={onClick}
       disabled={disabled}
-      className="btn-line flex h-7 w-7 items-center justify-center rounded-full text-sm disabled:opacity-30"
+      className="btn-line flex h-7 w-7 items-center justify-center text-sm disabled:opacity-30"
     >
       {label}
     </button>
@@ -979,7 +979,7 @@ function SmallButton({ label, onClick, disabled }: { label: string; onClick: () 
 
 function Empty({ title, text }: { title: string; text: string }) {
   return (
-    <div className="col-span-full rounded-[20px] border border-dashed border-line-strong p-10 text-center">
+    <div className="col-span-full border border-dashed border-line-strong p-10 text-center">
       <div className="font-display text-3xl">{title}</div>
       <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{text}</p>
     </div>
@@ -1005,7 +1005,7 @@ function PasscodeGate({ name, onUnlock, onBack }: { name: string; onUnlock: (pas
 
   return (
     <div className="mx-auto max-w-md pt-10">
-      <form onSubmit={submit} className="card rounded-[24px] p-8">
+      <form onSubmit={submit} className="card p-8">
         <h1 className="font-display text-5xl leading-none">The back room</h1>
         <p className="mt-3 text-sm text-muted">
           &ldquo;{name}&rdquo; is the house account that runs the starter shelf, so it needs the seller passcode. Judges:
@@ -1017,10 +1017,10 @@ function PasscodeGate({ name, onUnlock, onBack }: { name: string; onUnlock: (pas
           onChange={(e) => setValue(e.target.value)}
           placeholder="Seller passcode"
           autoFocus
-          className="mt-6 w-full rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
+          className="mt-6 w-full border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
         />
         {error && <p className="mt-2 text-sm text-warn">{error}</p>}
-        <button disabled={busy || !value} className="btn-ink mt-4 w-full rounded-full py-3 text-sm font-semibold disabled:opacity-40">
+        <button disabled={busy || !value} className="btn-ink mt-4 w-full py-3 text-sm font-semibold disabled:opacity-40">
           {busy ? "Checking…" : "Open the back room"}
         </button>
         <button
@@ -1046,7 +1046,7 @@ function NameGate({ onSave }: { onSave: (name: string) => void }) {
           e.preventDefault();
           if (clean) onSave(clean);
         }}
-        className="card rounded-[24px] p-8"
+        className="card p-8"
       >
         <h1 className="font-display text-5xl leading-none">Who&apos;s selling?</h1>
         <p className="mt-3 text-sm text-muted">
@@ -1059,9 +1059,9 @@ function NameGate({ onSave }: { onSave: (name: string) => void }) {
           placeholder="Your name or shop name"
           maxLength={40}
           autoFocus
-          className="mt-6 w-full rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
+          className="mt-6 w-full border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
         />
-        <button disabled={!clean} className="btn-ink mt-4 w-full rounded-full py-3 text-sm font-semibold disabled:opacity-40">
+        <button disabled={!clean} className="btn-ink mt-4 w-full py-3 text-sm font-semibold disabled:opacity-40">
           Start selling
         </button>
         <p className="mt-3 text-center text-xs text-muted">Visible to everyone who visits the shop.</p>

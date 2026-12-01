@@ -50,7 +50,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light mode" : "Dark mode"}
-      className="btn-line relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+      className="btn-line relative flex h-10 w-10 shrink-0 items-center justify-center"
     >
       <svg
         width="18"

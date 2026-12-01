@@ -26,8 +26,8 @@ export function KoolUpiCheckout({
 
   if (paid) {
     return (
-      <div className="flex items-center gap-2 rounded-2xl border border-line bg-tint-green px-3 py-2.5 text-sm font-semibold">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ok text-[11px] text-paper">✓</span>
+      <div className="flex items-center gap-2 border border-line bg-tint-green px-3 py-2.5 text-sm font-semibold">
+        <span className="flex h-5 w-5 items-center justify-center bg-ok text-[11px] text-paper">✓</span>
         Paid {usd(paid.total)} with KoolUPI{paid.payment?.utr ? ` · UTR ${paid.payment.utr}` : ""}
       </div>
     );
@@ -38,7 +38,7 @@ export function KoolUpiCheckout({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-ink flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm"
+        className="btn-ink flex h-12 w-full items-center justify-center gap-2 text-sm"
       >
         <UpiMark />
         Pay {usd(amount)} with KoolUPI
@@ -133,7 +133,7 @@ function PaySheet({
       onClick={() => stage === "pin" && onClose()}
     >
       <div
-        className="w-full max-w-sm animate-[rise_.25s_ease-out] overflow-hidden rounded-t-[28px] border border-line bg-paper sm:rounded-[28px]"
+        className="w-full max-w-sm animate-[rise_.25s_ease-out] overflow-hidden border border-line bg-paper"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-line bg-tint-blue px-5 py-3">
@@ -149,14 +149,14 @@ function PaySheet({
 
         {stage === "done" && result ? (
           <div className="px-6 py-10 text-center">
-            <div className="mx-auto flex h-16 w-16 animate-[rise_.3s_ease-out] items-center justify-center rounded-full border border-line bg-tint-green text-3xl">
+            <div className="mx-auto flex h-16 w-16 animate-[rise_.3s_ease-out] items-center justify-center border border-line bg-tint-green text-3xl">
               ✓
             </div>
             <div className="mt-4 font-display text-3xl">Payment successful</div>
             <div className="mt-1 text-sm text-muted">
               {usd(result.total)} paid to Koolcart
             </div>
-            <div className="mx-auto mt-5 w-fit rounded-xl border border-line px-4 py-2 text-left font-mono text-[11px] text-muted">
+            <div className="mx-auto mt-5 w-fit border border-line px-4 py-2 text-left font-mono text-[11px] text-muted">
               <div>UTR · {result.payment?.utr}</div>
               <div>Order · {result.id}</div>
               <div>From · {result.payment?.upiId}</div>
@@ -178,7 +178,7 @@ function PaySheet({
                     onKeyDown={(e) => e.key === "Enter" && setEditingId(false)}
                     autoFocus
                     aria-label="Your UPI ID"
-                    className="w-40 rounded-md border border-line bg-transparent px-2 py-0.5 text-center font-mono text-foreground outline-none"
+                    className="w-40 border border-line bg-transparent px-2 py-0.5 text-center font-mono text-foreground outline-none"
                   />
                 ) : (
                   <button
@@ -251,7 +251,7 @@ function Key({
       onClick={onClick}
       disabled={disabled}
       aria-label={aria ?? label}
-      className={`h-12 rounded-2xl border border-line text-lg font-bold transition disabled:opacity-35 ${
+      className={`h-12 border border-line text-lg font-bold transition disabled:opacity-35 ${
         strong ? "bg-accent" : "bg-paper hover:bg-surface-strong"
       }`}
     >

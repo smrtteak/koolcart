@@ -21,7 +21,7 @@ export function Mira({ size = 40, mood = "idle", className = "" }: { size?: numb
   const look = mood === "thinking" ? "translate(2 -3)" : "";
   return (
     <span
-      className={`relative inline-flex shrink-0 overflow-hidden rounded-[28%] bg-[#e8d9b8] ring-1 ring-black/10 dark:ring-white/10 ${
+      className={`relative inline-flex shrink-0 overflow-hidden bg-[#e8d9b8] ring-1 ring-black/10 dark:ring-white/10 ${
         mood === "thinking" ? "animate-[ponder_1.8s_ease-in-out_infinite]" : ""
       } ${mood === "pleased" ? "animate-[beam_.5s_cubic-bezier(0.3,1.5,0.5,1)]" : ""} ${className}`}
       style={{ width: size, height: size }}

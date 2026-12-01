@@ -53,22 +53,18 @@ export function NavBar() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-background/80 backdrop-blur-xl">
       <nav className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
-        <Link href="/" className="group flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent font-display text-lg text-on-accent transition-transform duration-300 group-hover:scale-105">
-            k
-          </span>
-          <span className="font-display text-xl">Koolcart</span>
+        <Link href="/" className="font-display text-[1.7rem] leading-none tracking-[-0.02em]">
+          Koolcart
         </Link>
-        <div className="ml-2 hidden gap-1 sm:flex">
+        <div className="ml-6 hidden gap-7 sm:flex">
           {LINKS.map((l) => {
             const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${
-                  active ? "bg-surface-strong text-ink" : "text-muted hover:text-ink"
-                }`}
+                aria-current={active ? "page" : undefined}
+                className={`link-draw py-1 text-sm transition-colors ${active ? "text-ink" : "text-muted hover:text-ink"}`}
               >
                 {l.label}
               </Link>
@@ -81,14 +77,15 @@ export function NavBar() {
           <CartButton />
         </div>
       </nav>
-      <div className="flex gap-1.5 border-t border-line px-3 py-2 sm:hidden">
+      <div className="flex justify-between border-t border-line px-5 py-2.5 sm:hidden">
         {LINKS.map((l) => {
           const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
           return (
             <Link
               key={l.href}
               href={l.href}
-              className={`flex-1 rounded-full py-1.5 text-center text-sm transition-colors ${active ? "bg-surface-strong text-ink" : "text-muted"}`}
+              aria-current={active ? "page" : undefined}
+              className={`py-1 text-center text-sm transition-colors ${active ? "text-ink underline underline-offset-[6px]" : "text-muted"}`}
             >
               {l.label}
             </Link>

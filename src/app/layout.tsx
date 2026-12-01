@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Big_Shoulders, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { CartProvider } from "@/components/Cart";
 import { NavBar, TopBar } from "@/components/NavBar";
 import "./globals.css";
@@ -10,11 +10,12 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-// Condensed signage face for headlines and prices: the lettering of a market-stall price card.
-const signage = Big_Shoulders({
-  variable: "--font-signage",
+// Editorial serif for headings and prices; its optical-size axis keeps large headlines fine and small ones sturdy.
+const serif = Newsreader({
+  variable: "--font-serif",
   subsets: ["latin"],
   weight: "variable",
+  axes: ["opsz"],
 });
 
 const geistMono = Geist_Mono({
@@ -39,7 +40,7 @@ const themeScript = `try{var t=localStorage.getItem("koolcart-theme");if(t!=="li
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${signage.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

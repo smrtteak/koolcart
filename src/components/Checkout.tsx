@@ -19,7 +19,7 @@ export function Checkout(props: {
     rememberOrder(order.id);
     props.onPaid?.(order);
   };
-  if (!config) return <div className="h-12 animate-pulse rounded-full bg-surface-strong" />;
+  if (!config) return <div className="h-12 animate-pulse bg-surface-strong" />;
   if (config.paymentProvider === "paypal") return <PayPalCheckout {...props} onPaid={onPaid} />;
   return <KoolUpiCheckout {...props} onPaid={onPaid} />;
 }

@@ -87,7 +87,7 @@ function Returns() {
         </p>
 
         {done ? (
-          <div className="card mt-8 rounded-[24px] p-8">
+          <div className="card mt-8 p-8">
             <div className="eyebrow">got it, thanks!</div>
             <p className="mt-2 text-muted">
               Your {done.type} request <span className="font-mono text-ink">{done.id}</span> for order{" "}
@@ -97,7 +97,7 @@ function Returns() {
                 : "Once it's approved, we'll be in touch about your replacement."}
             </p>
             <div className="mt-6 flex gap-3">
-              <Link href="/" className="btn-ink rounded-full px-5 py-2.5 text-sm font-semibold">
+              <Link href="/" className="btn-ink px-5 py-2.5 text-sm font-semibold">
                 Back to the shop
               </Link>
               <button
@@ -106,24 +106,24 @@ function Returns() {
                   setReason("");
                   setDetails("");
                 }}
-                className="btn-line rounded-full px-5 py-2.5 text-sm"
+                className="btn-line px-5 py-2.5 text-sm"
               >
                 Start another
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={submit} className="card mt-8 space-y-7 rounded-[24px] p-6 sm:p-8">
+          <form onSubmit={submit} className="card mt-8 space-y-7 p-6 sm:p-8">
             <Field n={1} label="Your order number">
               <div className="flex gap-2">
                 <input
                   value={orderId}
                   onChange={(e) => setOrderId(e.target.value)}
                   placeholder="e.g. KC-4A97BFDA2A"
-                  className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-4 py-2.5 font-mono text-sm outline-none focus:bg-paper"
+                  className="min-w-0 flex-1 border border-line bg-paper px-4 py-2.5 font-mono text-sm outline-none focus:bg-paper"
                   required
                 />
-                <button type="button" onClick={checkStatus} className="btn-line shrink-0 rounded-xl px-3 text-sm">
+                <button type="button" onClick={checkStatus} className="btn-line shrink-0 px-3 text-sm">
                   Check status
                 </button>
               </div>
@@ -136,7 +136,7 @@ function Returns() {
                       <span className="text-muted">
                         {r.type} · {r.reason}
                       </span>
-                      <span className={`sticker ml-auto rounded-full px-2 eyebrow ${STATUS[r.status][1]}`}>
+                      <span className={`sticker ml-auto px-2 eyebrow ${STATUS[r.status][1]}`}>
                         {STATUS[r.status][0]}
                       </span>
                     </div>
@@ -157,7 +157,7 @@ function Returns() {
                     key={value}
                     type="button"
                     onClick={() => setType(value)}
-                    className={`rounded-2xl border p-4 text-left transition ${
+                    className={`border p-4 text-left transition ${
                       type === value ? "border-line-strong bg-accent/40" : "border-line hover:border-line-strong"
                     }`}
                   >
@@ -173,7 +173,7 @@ function Returns() {
                 {REASONS.map((r) => (
                   <label
                     key={r.value}
-                    className={`flex cursor-pointer gap-3 rounded-xl border px-3.5 py-2.5 transition ${
+                    className={`flex cursor-pointer gap-3 border px-3.5 py-2.5 transition ${
                       reason === r.value ? "border-line-strong bg-paper" : "border-line hover:border-line-strong/60"
                     }`}
                   >
@@ -201,12 +201,12 @@ function Returns() {
                 rows={3}
                 maxLength={500}
                 placeholder={type === "exchange" ? "What would you like instead? (size, colour…)" : "A photo description, what went wrong…"}
-                className="w-full resize-none rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
+                className="w-full resize-none border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
               />
             </Field>
 
-            {error && <p className="rounded-xl bg-tint-rose/60 px-4 py-2.5 text-sm text-warn">{error}</p>}
-            <button disabled={busy} className="btn-ink w-full rounded-full py-3.5 text-sm font-semibold disabled:opacity-50">
+            {error && <p className="bg-tint-rose/60 px-4 py-2.5 text-sm text-warn">{error}</p>}
+            <button disabled={busy} className="btn-ink w-full py-3.5 text-sm font-semibold disabled:opacity-50">
               {busy ? "Sending…" : `Send ${type} request`}
             </button>
           </form>
@@ -214,7 +214,7 @@ function Returns() {
       </div>
 
       <aside className="space-y-4 lg:pt-28">
-        <div className="card-soft rounded-2xl bg-tint-amber p-5">
+        <div className="card-soft bg-tint-amber p-5">
           <div className="eyebrow">the short version</div>
           <ul className="mt-2 space-y-2 text-sm text-muted">
             <li>✳ You have 30 days from the day you paid.</li>
@@ -223,7 +223,7 @@ function Returns() {
             <li>✳ Damaged or wrong item? Return shipping is on us.</li>
           </ul>
         </div>
-        <div className="card-soft rounded-2xl p-5 text-sm text-muted">
+        <div className="card-soft p-5 text-sm text-muted">
           Still stuck? Ask{" "}
           <Link href="/" className="text-ink underline underline-offset-4">
             the shopkeeper
@@ -249,7 +249,7 @@ function Field({
   return (
     <div>
       <div className="mb-3 flex items-center gap-3">
-        <span className="sticker flex h-7 w-7 items-center justify-center rounded-full bg-accent eyebrow">{n}</span>
+        <span className="sticker flex h-7 w-7 items-center justify-center bg-accent eyebrow">{n}</span>
         <span className="font-display text-2xl">{label}</span>
         {optional && <span className="eyebrow text-muted">optional</span>}
       </div>

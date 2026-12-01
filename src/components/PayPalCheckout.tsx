@@ -53,11 +53,11 @@ export function PayPalCheckout({
     onPaid?.(body.order);
   }
 
-  if (!config) return <div className="h-11 animate-pulse rounded-full bg-surface-strong" />;
+  if (!config) return <div className="h-11 animate-pulse bg-surface-strong" />;
   if (status === "paid") {
     return (
-      <div className="flex items-center gap-2 rounded-2xl bg-tint-green px-3 py-2.5 text-sm font-medium text-ok">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ok text-[11px] text-black">✓</span>
+      <div className="flex items-center gap-2 bg-tint-green px-3 py-2.5 text-sm font-medium text-ok">
+        <span className="flex h-5 w-5 items-center justify-center bg-ok text-[11px] text-black">✓</span>
         {message}
       </div>
     );
@@ -81,12 +81,12 @@ export function PayPalCheckout({
                 setBusy(false);
               }
             }}
-            className="h-11 w-full rounded-full bg-[#ffc439] text-sm font-bold text-[#003087] transition hover:brightness-105 active:scale-[.98] disabled:opacity-50"
+            className="h-11 w-full bg-[#ffc439] text-sm font-bold text-[#003087] transition hover:brightness-105 active:scale-[.98] disabled:opacity-50"
           >
             <span className="italic">Pay</span><span className="italic text-[#009cde]">Pal</span> · Pay now
           </button>
         ) : (
-          <div className="animate-[fadeIn_.2s_ease-out] rounded-2xl border border-dashed border-ink bg-tint-amber p-3 text-sm">
+          <div className="animate-[fadeIn_.2s_ease-out] border border-dashed border-ink bg-tint-amber p-3 text-sm">
             <div className="mb-2 text-xs text-muted">
               Simulated PayPal approval · signed in as <b>Demo Buyer</b>
             </div>
@@ -98,11 +98,11 @@ export function PayPalCheckout({
                   await capture(demoOrderId);
                   setBusy(false);
                 }}
-                className="h-9 flex-1 rounded-full bg-[#0070e0] text-sm font-medium text-paper disabled:opacity-50"
+                className="h-9 flex-1 bg-[#0070e0] text-sm font-medium text-paper disabled:opacity-50"
               >
                 Approve payment
               </button>
-              <button onClick={() => setDemoOrderId(undefined)} className="h-9 rounded-full px-3 text-sm text-muted">
+              <button onClick={() => setDemoOrderId(undefined)} className="h-9 px-3 text-sm text-muted">
                 Cancel
               </button>
             </div>
@@ -147,7 +147,7 @@ export function PayPalModeBadge() {
     return (
       <span
         title="Payments are simulated with KoolUPI: any 4-digit PIN works and nothing is charged"
-        className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-xs text-muted md:flex"
+        className="hidden items-center gap-2 whitespace-nowrap border border-line px-3 py-1.5 text-xs text-muted md:flex"
       >
         <span className="relative flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-50" />
@@ -162,7 +162,7 @@ export function PayPalModeBadge() {
   return (
     <span
       title={live ? "Real PayPal sandbox API calls" : "Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET to use the real PayPal sandbox"}
-      className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${
+      className={`flex items-center gap-2 whitespace-nowrap px-3 py-1.5 text-xs font-medium ${
         live ? "bg-tint-green text-ok" : "bg-tint-rose text-warn"
       }`}
     >
@@ -191,7 +191,7 @@ function TestCardHint({ card }: { card: { number: string; expiry: string } }) {
   };
   const spaced = card.number.replace(/(\d{4})(?=\d)/g, "$1 ");
   return (
-    <div className="mt-3 rounded-xl border border-dashed border-line-strong p-3 text-xs">
+    <div className="mt-3 border border-dashed border-line-strong p-3 text-xs">
       <div className="mb-1.5 flex items-center gap-2">
         <span className="eyebrow text-brand">no PayPal account?</span>
         <span className="text-muted">It&apos;s a demo shop with fake money.</span>
@@ -245,7 +245,7 @@ function CopyField({
       type="button"
       onClick={() => onCopy(label, raw)}
       title={`Copy ${label.toLowerCase()}`}
-      className="flex items-baseline gap-1.5 rounded-md px-1.5 py-0.5 text-left transition hover:bg-surface-strong"
+      className="flex items-baseline gap-1.5 px-1.5 py-0.5 text-left transition hover:bg-surface-strong"
     >
       <span className="text-muted">{label}</span>
       <span className="font-mono text-foreground">{value}</span>

@@ -173,7 +173,7 @@ export function Chat({
   const mood: Mood = busy ? "thinking" : ([...turns].reverse().find((t) => t.role === "assistant")?.mood ?? "idle");
 
   return (
-    <section className={`card flex flex-col overflow-hidden rounded-[24px] ${className}`}>
+    <section className={`card flex flex-col overflow-hidden ${className}`}>
       <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
         <Mira size={48} mood={mood} />
         <div className="min-w-0">
@@ -186,10 +186,10 @@ export function Chat({
         {turns.map((t, i) =>
           t.role === "user" ? (
             <div key={i} className="flex animate-[rise_.35s_ease-out_both] justify-end">
-              <div className="max-w-[85%] rounded-[18px] rounded-br-md bg-accent px-4 py-2.5 text-sm text-on-accent">
+              <div className="max-w-[85%] bg-accent px-4 py-2.5 text-sm text-on-accent">
                 {t.image && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.image} alt="" className="mb-2 max-h-44 rounded-xl" />
+                  <img src={t.image} alt="" className="mb-2 max-h-44" />
                 )}
                 <div className="whitespace-pre-wrap">{t.text}</div>
               </div>
@@ -228,7 +228,7 @@ export function Chat({
             <button
               key={s}
               onClick={() => submit(s)}
-              className="shrink-0 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-bold transition hover:bg-surface-strong"
+              className="shrink-0 border border-line bg-paper px-3 py-1.5 text-xs font-bold transition hover:bg-surface-strong"
             >
               {s}
             </button>
@@ -243,7 +243,7 @@ export function Chat({
           submit(input);
         }}
       >
-        <div className="flex items-end gap-2 rounded-[20px] border border-line bg-paper p-1.5">
+        <div className="flex items-end gap-2 border border-line bg-paper p-1.5">
           {allowImages && (
             <>
               <input
@@ -261,7 +261,7 @@ export function Chat({
                 type="button"
                 title="Attach a product photo"
                 onClick={() => fileInput.current?.click()}
-                className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-paper text-muted transition hover:border-line-strong hover:text-ink"
+                className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border border-line bg-paper text-muted transition hover:border-line-strong hover:text-ink"
               >
                 {image ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -291,7 +291,7 @@ export function Chat({
           <button
             aria-label="Send"
             disabled={busy || (!input.trim() && !image)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover: active:scale-95 disabled:bg-surface-strong disabled:text-muted"
+            className="flex h-9 w-9 shrink-0 items-center justify-center bg-ink text-paper transition hover: active:scale-95 disabled:bg-surface-strong disabled:text-muted"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M12 19V5M5 12l7-7 7 7" />

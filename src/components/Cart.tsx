@@ -103,7 +103,7 @@ export function CartButton() {
   return (
     <button
       onClick={() => setOpen(true)}
-      className="btn-line relative flex h-10 items-center gap-2 rounded-full px-4 text-sm"
+      className="btn-line relative flex h-10 items-center gap-2 px-4 text-sm"
       aria-label={`Cart, ${count} items`}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -149,14 +149,14 @@ function CartDrawer() {
               {items.length ? "almost yours…" : paidOrder ? "all paid up!" : "nothing here yet"}
             </div>
           </div>
-          <button onClick={() => setOpen(false)} className="btn-line h-9 w-9 rounded-full" aria-label="Close cart">
+          <button onClick={() => setOpen(false)} className="btn-line h-9 w-9" aria-label="Close cart">
             ✕
           </button>
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto p-5">
           {paidOrder && !items.length && (
-            <div className="card rounded-2xl p-5 text-center">
+            <div className="card p-5 text-center">
               <div className="font-display text-3xl">Thank you!</div>
               <p className="mt-1 text-sm text-muted">
                 Paid {usd(paidOrder.total)}. Order <span className="font-mono">{paidOrder.id}</span>
@@ -176,8 +176,8 @@ function CartDrawer() {
             </p>
           )}
           {items.map((i) => (
-            <div key={i.id} className="flex gap-3 rounded-2xl border border-line bg-paper p-3">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-paper font-display text-2xl text-muted">
+            <div key={i.id} className="flex gap-3 border border-line bg-paper p-3">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden border border-line bg-paper font-display text-2xl text-muted">
                 {i.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={i.image} alt="" className="h-full w-full object-cover" />
@@ -256,7 +256,7 @@ function QtyButton({ label, onClick, disabled }: { label: string; onClick: () =>
     <button
       onClick={onClick}
       disabled={disabled}
-      className="btn-line flex h-10 w-10 items-center justify-center rounded-full text-base disabled:opacity-30"
+      className="btn-line flex h-10 w-10 items-center justify-center text-base disabled:opacity-30"
     >
       {label}
     </button>

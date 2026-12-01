@@ -89,9 +89,9 @@ export default function OrdersPage() {
           onChange={(e) => setFind(e.target.value)}
           placeholder="Order number, e.g. KC-4A97BFDA2A"
           aria-label="Order number"
-          className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-4 py-2.5 font-mono text-sm outline-none focus:bg-paper"
+          className="min-w-0 flex-1 border border-line bg-paper px-4 py-2.5 font-mono text-sm outline-none focus:bg-paper"
         />
-        <button disabled={finding} className="btn-line shrink-0 rounded-xl px-4 text-sm disabled:opacity-50">
+        <button disabled={finding} className="btn-line shrink-0 px-4 text-sm disabled:opacity-50">
           {finding ? "Looking…" : "Find order"}
         </button>
       </form>
@@ -99,12 +99,12 @@ export default function OrdersPage() {
 
       <div className="mt-8 space-y-4">
         {!orders ? (
-          [0, 1].map((i) => <div key={i} className="card h-36 animate-pulse rounded-[24px]" />)
+          [0, 1].map((i) => <div key={i} className="card h-36 animate-pulse" />)
         ) : orders.length === 0 ? (
-          <div className="card rounded-[24px] p-8 text-center">
+          <div className="card p-8 text-center">
             <div className="eyebrow">nothing here yet</div>
             <p className="mt-2 text-muted">When you buy something, it&apos;ll be waiting for you here.</p>
-            <Link href="/" className="btn-ink mt-5 inline-block rounded-full px-5 py-2.5 text-sm font-semibold">
+            <Link href="/" className="btn-ink mt-5 inline-block px-5 py-2.5 text-sm font-semibold">
               Go shopping
             </Link>
           </div>
@@ -112,13 +112,13 @@ export default function OrdersPage() {
           orders.map((o) => {
             const [label, tint] = STATUS[o.status];
             return (
-              <article key={o.id} className="card rounded-[24px] p-5 sm:p-6">
+              <article key={o.id} className="card p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="font-mono text-sm">{o.id}</div>
                     <div className="text-xs text-muted">{when(o.capturedAt ?? o.createdAt)}</div>
                   </div>
-                  <span className={`sticker rounded-full px-3 eyebrow ${tint}`}>{label}</span>
+                  <span className={`sticker px-3 eyebrow ${tint}`}>{label}</span>
                 </div>
 
                 <ul className="mt-4 divide-y divide-line border-y border-line">
@@ -156,7 +156,7 @@ export default function OrdersPage() {
                     </span>
                   ) : (
                     o.status === "COMPLETED" && (
-                      <Link href={`/returns?order=${o.id}`} className="btn-line rounded-full px-4 py-2 text-sm">
+                      <Link href={`/returns?order=${o.id}`} className="btn-line px-4 py-2 text-sm">
                         Return or exchange
                       </Link>
                     )
