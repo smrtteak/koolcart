@@ -524,14 +524,17 @@ function ProductCard({
   onOffer: () => void;
 }) {
   const soldOut = p.stock === 0;
+  const ratio = useImageRatio(featured ? p.image : undefined);
   const note = soldOut ? "Sold out" : p.stock <= 2 ? `Only ${p.stock} left` : isNew ? "New this week" : null;
   return (
     <article
-      className={`group flex min-w-0 flex-col ${featured ? "sm:col-span-2 sm:grid sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:items-end sm:gap-6" : ""}`}
+      className={`group flex min-w-0 flex-col ${featured ? "sm:col-span-2 sm:grid sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:items-center sm:gap-6" : ""}`}
     >
       <button
         onClick={onOpen}
-        className={`relative block w-full overflow-hidden rounded-[6px] bg-surface ${featured ? "aspect-[4/3] sm:aspect-[5/4]" : "aspect-[4/3]"}`}
+        className={`relative block w-full overflow-hidden rounded-[6px] bg-surface ${featured ? "max-h-[70vh]" : "aspect-[4/3]"}`}
+        // The featured picture keeps (close to) its own shape instead of being cropped into a fixed box.
+        style={featured ? { aspectRatio: Math.min(2, Math.max(0.8, ratio)) } : undefined}
         aria-label={`Open ${p.title}`}
       >
         {p.image ? (
@@ -549,9 +552,9 @@ function ProductCard({
       <div className={`flex flex-1 flex-col pt-3 ${featured ? "sm:pt-0" : ""}`}>
         {note && <div className={`mb-1 text-xs ${soldOut ? "text-muted" : "text-brand"}`}>{note}</div>}
         <button onClick={onOpen} className="min-w-0 text-left">
-          <h3 className={`font-display leading-[0.95] ${featured ? "text-[2.75rem]" : "text-[1.75rem]"}`}>{p.title}</h3>
+          <h3 className={`font-display leading-[0.95] ${featured ? "line-clamp-3 text-[clamp(2rem,3.2vw,2.75rem)]" : "text-[1.75rem]"}`}>{p.title}</h3>
         </button>
-        <p className={`mt-1.5 text-sm text-muted ${featured ? "line-clamp-4 max-w-sm" : "line-clamp-1"}`}>
+        <p className={`mt-1.5 text-sm text-muted ${featured ? "line-clamp-3 max-w-sm" : "line-clamp-1"}`}>
           {featured ? p.description || p.tagline : p.tagline}
         </p>
         <p className="mt-1 text-xs text-muted">Made by {maker(p)}</p>
@@ -758,24 +761,43 @@ function ProductModal({
   onOffer: () => void;
   onPaid: () => void;
 }) {
+  const ratio = useImageRatio(p.image);
+  // The popup is sized from the picture's own shape, so the whole picture is always visible without scrolling:
+  // wide pictures get a wide, short panel; tall ones a narrow, tall one. The text beside it scrolls on its own.
+  // Panoramas sit on top at full width instead, with the details underneath.
+  const stacked = ratio >= 1.7;
   return (
-    <Modal onClose={onClose}>
-      <div className="grid md:grid-cols-2">
-        <div className="relative aspect-square border-b border-line-strong bg-background md:aspect-auto md:border-b-0 md:border-r">
+    <Modal onClose={onClose} fit={!stacked}>
+      <div
+        className={stacked ? "grid" : "grid md:h-[var(--modal-h)] md:grid-cols-[var(--img-col)_minmax(0,1fr)]"}
+        style={
+          {
+            "--r": ratio,
+            // Height: what half the modal's width needs for this picture, kept between room for the buying
+            // buttons (30rem) and 86% of the window. The picture column is then exactly as wide as the picture is
+            // at that height (at most 60% of the modal), so there are no empty bands around it.
+            "--modal-h": "clamp(min(30rem, 86vh), calc(min(56rem, 100vw - 3rem) * 0.5 / var(--r)), 86vh)",
+            "--img-col": "min(calc(var(--modal-h) * var(--r)), 60%)",
+          } as React.CSSProperties
+        }
+      >
+        <div
+          className={`flex items-center justify-center overflow-hidden border-b border-line bg-surface ${
+            stacked
+              ? "h-[min(50vh,calc(min(56rem,100vw-3rem)/var(--r)))]"
+              : "h-[min(52vh,calc(100vw/var(--r)))] md:h-full md:border-b-0 md:border-r"
+          }`}
+        >
           {p.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.image} alt={p.title} className="h-full w-full object-cover" />
+            <img src={p.image} alt={p.title} className="h-full w-full object-contain" />
           ) : (
-            <span className="flex h-full min-h-60 items-center justify-center font-display text-9xl text-ink/15">
-              {p.title.charAt(0)}
-            </span>
+            <span className="font-display text-9xl text-muted">{p.title.charAt(0)}</span>
           )}
         </div>
-        <div className="flex flex-col gap-4 p-7">
-          <div className="eyebrow text-brand">
-            {p.category.toLowerCase()} · from {maker(p)}&apos;s shelf
-          </div>
-          <h2 className="-mt-3 font-display text-4xl leading-[1.05]">{p.title}</h2>
+        <div className={`flex min-h-0 flex-col gap-4 p-7 ${stacked ? "" : "md:overflow-y-auto"}`}>
+          <h2 className="pr-10 font-display text-4xl leading-[0.95]">{p.title}</h2>
+          <div className="-mt-2 text-sm text-muted">Made by {maker(p)}</div>
           <div className="flex items-baseline gap-3">
             <span className="font-display text-3xl tabular-nums">{usd(p.price)}</span>
             <span className={`text-sm ${p.stock === 0 ? "text-warn" : "text-muted"}`}>
@@ -791,41 +813,42 @@ function ProductModal({
               </span>
             ))}
           </div>
-          <div className="mt-auto space-y-3 pt-2">
+          {/* The main actions stay pinned to the bottom of the panel while the details scroll. */}
+          <div
+            className={`mt-auto space-y-2 bg-paper ${
+              stacked ? "" : "md:sticky md:-bottom-7 md:-mx-7 md:-mb-7 md:border-t md:border-line md:px-7 md:py-4"
+            }`}
+          >
             {p.stock > 0 && (
               <button onClick={onAdd} className="btn-ink w-full rounded-full py-3 text-sm font-semibold">
                 Add to cart
               </button>
             )}
             <div className="flex gap-2">
-              <button onClick={onAsk} className="btn-line flex-1 rounded-full py-2.5 text-sm hover:bg-background">
+              <button onClick={onAsk} className="btn-line flex-1 rounded-full py-2.5 text-sm">
                 Ask a question
               </button>
               <button
                 onClick={onOffer}
                 disabled={p.stock === 0}
-                className="btn-line flex-1 rounded-full py-2.5 text-sm hover:border-brand hover:text-brand disabled:opacity-30"
+                className="btn-line flex-1 rounded-full py-2.5 text-sm disabled:opacity-30"
               >
                 Make an offer
               </button>
             </div>
-            {p.stock > 0 && (
-              <>
-                <div className="flex items-center gap-3 text-xs text-muted">
-                  <span className="h-px flex-1 bg-line" />
-                  or buy it right now
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-                <Checkout
-                  amount={p.price}
-                  createOrder={async () =>
-                    (await postJSON<{ orderId: string }>("/api/checkout", { listingId: p.id })).orderId
-                  }
-                  onPaid={onPaid}
-                />
-              </>
-            )}
           </div>
+          {p.stock > 0 && (
+            <div className="space-y-3 border-t border-line pt-4">
+              <div className="text-xs text-muted">Or skip the cart and pay for this one now:</div>
+              <Checkout
+                amount={p.price}
+                createOrder={async () =>
+                  (await postJSON<{ orderId: string }>("/api/checkout", { listingId: p.id })).orderId
+                }
+                onPaid={onPaid}
+              />
+            </div>
+          )}
         </div>
       </div>
     </Modal>
@@ -848,7 +871,34 @@ function Thumb({ src, title, size }: { src?: string; title: string; size: number
   );
 }
 
-function Modal({ children, onClose, narrow }: { children: React.ReactNode; onClose: () => void; narrow?: boolean }) {
+/** A picture's width ÷ height once it has loaded (4:3 until then), for layouts that follow the picture's shape. */
+function useImageRatio(src?: string) {
+  const [ratio, setRatio] = useState<{ src?: string; r: number }>({ r: 4 / 3 });
+  useEffect(() => {
+    if (!src) return;
+    let live = true;
+    const img = new Image();
+    img.onload = () => live && img.naturalWidth && setRatio({ src, r: img.naturalWidth / img.naturalHeight });
+    img.src = src;
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return ratio.src === src ? ratio.r : 4 / 3;
+}
+
+function Modal({
+  children,
+  onClose,
+  narrow,
+  fit,
+}: {
+  children: React.ReactNode;
+  onClose: () => void;
+  narrow?: boolean;
+  /** The content sizes itself to the window (no scrolling of the whole box on wide screens). */
+  fit?: boolean;
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -860,9 +910,9 @@ function Modal({ children, onClose, narrow }: { children: React.ReactNode; onClo
       onClick={onClose}
     >
       <div
-        className={`card relative max-h-[92vh] w-full animate-[rise_.3s_ease-out_both] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] ${
+        className={`card relative max-h-[92vh] w-full animate-[rise_.3s_ease-out_both] overflow-y-auto rounded-t-[20px] sm:rounded-[20px] ${
           narrow ? "max-w-md" : "max-w-4xl"
-        }`}
+        } ${fit ? "md:overflow-hidden" : ""}`}
         onClick={(e) => e.stopPropagation()}
       >
         <button

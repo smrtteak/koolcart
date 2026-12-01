@@ -19,14 +19,14 @@ export type Turn = {
 export type ChatHandle = { send: (text: string, image?: string) => Promise<boolean> };
 
 /** Downscale a photo in the browser so it's cheap to send to the model and store. */
-export async function shrinkImage(file: File, max = 640): Promise<string> {
+export async function shrinkImage(file: File, max = 1024): Promise<string> {
   const bitmap = await createImageBitmap(file).catch(() => loadImage(file));
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.82);
+  return canvas.toDataURL("image/jpeg", 0.8);
 }
 
 /** Fallback for formats createImageBitmap can't decode everywhere (SVG, some HEIC/AVIF builds). */
