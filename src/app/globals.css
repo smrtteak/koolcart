@@ -4,7 +4,8 @@
 
 /*
  * Koolcart — two themes, one system.
- * Light: white canvas, near-black ink, hairline rules and one electric-blue accent (after Vercel's layout).
+ * Light: white canvas, near-black ink, hairline rules and one lemon-yellow accent (after Vercel's layout).
+ * Yellow is for fills only (with black on top); text that needs the accent uses the deeper gold --brand.
  * Dark: near-black canvas, charcoal panels, hairlines and off-white ink, no accent colour at all (after Linear).
  * The theme lives on <html data-theme>, set before paint by the script in layout.tsx.
  * Token names are kept from earlier themes ("ink" is the text colour, "paper" the card surface).
@@ -19,19 +20,19 @@
   --muted: #666666;
   --border: #ebebeb;
   --border-strong: #d4d4d4;
-  --brand: #2b50ff;
-  --brand-deep: #1c3de0;
-  --accent: #2b50ff;
-  --on-accent: #ffffff;
+  --brand: #8a6a00;
+  --brand-deep: #6b5200;
+  --accent: #ffd60a;
+  --on-accent: #171717;
   --ok: #128a47;
   --warn: #d92d20;
   --tint-amber: #f5f5f5;
   --tint-rose: #fdeeec;
   --tint-green: #e9f7ef;
-  --tint-blue: #eaeeff;
+  --tint-blue: #fff8d6;
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.1);
-  --card-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.05), 0 18px 40px -16px rgb(43 80 255 / 0.28);
-  --glow: rgb(43 80 255 / 0.16);
+  --card-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.05), 0 18px 40px -16px rgb(230 180 0 / 0.35);
+  --glow: rgb(255 214 10 / 0.28);
   color-scheme: light;
 }
 
@@ -212,22 +213,24 @@ p {
   filter: brightness(0.86) saturate(0.9);
 }
 
-/* The hero: a solid electric-blue block in light mode, a quiet panel in dark. */
+/* The hero: a solid lemon-yellow block in light mode, a quiet panel in dark. */
 .hero {
   background: var(--accent);
-  color: #ffffff;
+  color: #171717;
   border-color: transparent;
 }
 .hero .eyebrow,
 .hero .hero-sub {
-  color: rgb(255 255 255 / 0.78);
+  color: rgb(23 23 23 / 0.72);
 }
 .hero .hero-word {
-  color: #c4cfff;
+  color: #ffffff;
+  -webkit-text-stroke: 1.5px #171717;
+  paint-order: stroke fill;
 }
 .hero .hero-pill {
-  border-color: rgb(255 255 255 / 0.35);
-  color: #ffffff;
+  border-color: rgb(23 23 23 / 0.3);
+  color: #171717;
 }
 .hero .btn-ink {
   background: #0b0b0c;
@@ -245,6 +248,7 @@ p {
 }
 [data-theme="dark"] .hero .hero-word {
   color: var(--muted);
+  -webkit-text-stroke: 0;
 }
 [data-theme="dark"] .hero .hero-pill {
   border-color: var(--border);
