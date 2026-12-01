@@ -568,7 +568,8 @@ function LastSale({ sale, now }: { sale?: Sale; now: number }) {
 }
 
 /**
- * A product laid out the way a boutique would: the piece on a stone field with room around it, then name and price
+ * A product laid out the way a boutique would: the picture fills its square frame edge to edge (the full, uncropped
+ * picture is in the detail popup), then name and price
  * on one line, a short line about it, and who made it. On devices with a pointer, "Add to cart" slides up from the
  * bottom of the picture on hover; on touch screens it sits under the details.
  */
@@ -600,7 +601,7 @@ function ProductCard({
               src={p.image}
               alt={p.title}
               onLoad={crispIfTiny}
-              className={`img-settle absolute inset-[9%] h-[82%] w-[82%] object-contain transition-transform duration-[1200ms] ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.04] ${
+              className={`img-settle absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.04] ${
                 soldOut ? "opacity-50 grayscale" : ""
               }`}
             />
