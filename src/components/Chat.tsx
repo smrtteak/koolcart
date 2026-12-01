@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { Mira, type Mood } from "./Mira";
+
+export type { Mood };
 
 export type Step = { tool: string; input: Record<string, unknown>; output: string; error: boolean };
 
@@ -16,8 +19,6 @@ export type Turn = {
   mood?: Mood;
 };
 
-/** How the shopkeeper looks: listening, working something out, pleased (a deal), weighing a counter, or sorry. */
-export type Mood = "idle" | "thinking" | "pleased" | "hmm" | "sorry";
 
 /** Lets the page push a message into the chat (e.g. from a product card button). */
 /** send() resolves true once the reply is in, or false if the chat was busy or the message was empty. */
@@ -114,49 +115,6 @@ function Steps({ steps }: { steps: Step[] }) {
   );
 }
 
-/**
- * The shopkeeper's face: a small drawn character whose eyes and mouth follow the conversation. It blinks now and
- * then, looks up while it thinks, beams at a deal and purses its lips over a counter-offer.
- */
-export function Face({ size = 36, mood = "idle" }: { size?: number; mood?: Mood }) {
-  const mouth = {
-    idle: "M14 25.5 Q20 29.5 26 25.5",
-    thinking: "M17 26.5 H23",
-    pleased: "M12.5 24 Q20 32 27.5 24",
-    hmm: "M14.5 26.5 Q17.25 24.5 20 26.5 T25.5 26.5",
-    sorry: "M15 27.5 Q20 24.5 25 27.5",
-  }[mood];
-  const look = mood === "thinking" ? "translate(1.5 -2)" : undefined;
-  return (
-    <span
-      className={`inline-flex shrink-0 ${mood === "thinking" ? "animate-[ponder_1.6s_ease-in-out_infinite]" : ""} ${
-        mood === "pleased" ? "animate-[beam_.5s_cubic-bezier(0.3,1.5,0.5,1)]" : ""
-      }`}
-      style={{ width: size, height: size }}
-      aria-hidden
-    >
-      <svg viewBox="0 0 40 40" width={size} height={size}>
-        <circle cx="20" cy="20" r="20" className="fill-accent" />
-        {mood === "pleased" ? (
-          <g className="stroke-on-accent" strokeWidth="2.2" strokeLinecap="round" fill="none">
-            <path d="M11.5 18 Q14.5 14.5 17.5 18" />
-            <path d="M22.5 18 Q25.5 14.5 28.5 18" />
-          </g>
-        ) : (
-          <g transform={look} className="fill-on-accent">
-            <g className="animate-[blink_5s_infinite] [transform-box:fill-box] [transform-origin:center]">
-              <ellipse cx="14.5" cy="17" rx="2.2" ry="2.8" />
-              <ellipse cx="25.5" cy="17" rx="2.2" ry="2.8" />
-            </g>
-          </g>
-        )}
-        {mood === "hmm" && <path d="M22.5 11.5 L28.5 10.5" className="stroke-on-accent" strokeWidth="1.8" strokeLinecap="round" />}
-        <path d={mouth} className="stroke-on-accent" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-      </svg>
-    </span>
-  );
-}
-
 export function Chat({
   title,
   subtitle,
@@ -217,7 +175,7 @@ export function Chat({
   return (
     <section className={`card flex flex-col overflow-hidden rounded-[24px] ${className}`}>
       <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-        <Face size={44} mood={mood} />
+        <Mira size={48} mood={mood} />
         <div className="min-w-0">
           <div className="font-display text-2xl leading-none">{title}</div>
           {subtitle && <div className="mt-1 truncate text-xs text-muted">{subtitle}</div>}
@@ -238,7 +196,7 @@ export function Chat({
             </div>
           ) : (
             <div key={i} className="flex animate-[rise_.4s_ease-out_both] gap-3">
-              <Face size={26} mood={t.mood} />
+              <Mira size={28} mood={t.mood} />
               <div className="min-w-0 flex-1 pt-0.5 text-[14px] leading-relaxed">
                 {t.steps && <Steps steps={t.steps} />}
                 <div className="whitespace-pre-wrap text-foreground">{t.text}</div>
@@ -249,7 +207,7 @@ export function Chat({
         )}
         {busy && (
           <div className="flex items-center gap-3 text-sm text-muted" aria-live="polite">
-            <Face size={26} mood="thinking" />
+            <Mira size={28} mood="thinking" />
             <span>{busyLabel(lastSent)}</span>
             <span className="flex gap-1" aria-hidden>
               {[0, 1, 2].map((d) => (

@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, use, useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/components/Cart";
-import { Chat, Face, postJSON, useLive, wire, type ChatHandle, type Mood, type Step, type Turn } from "@/components/Chat";
+import { Chat, postJSON, useLive, wire, type ChatHandle, type Mood, type Step, type Turn } from "@/components/Chat";
+import { Mira } from "@/components/Mira";
 import { Checkout } from "@/components/Checkout";
-import { celebrate } from "@/components/celebrate";
+import { burst, celebrate } from "@/components/celebrate";
+import RollingNumber from "@/components/bits/CountUp";
 
 type Product = {
   id: string;
@@ -28,6 +30,20 @@ type CartAdd = { listingId: string; title: string; unitPrice: number; listPrice:
 type HaggleLine = { who: "you" | "shop"; price: number; verdict?: "accept" | "counter" | "decline"; final?: boolean };
 
 const SHOPKEEPER = "Mira";
+
+/**
+ * Lets a haggle board in the chat know whether it's the newest one for its product (only that one offers buttons),
+ * and send the next move on the shopper's behalf.
+ */
+type HaggleActions = {
+  /** Changes whenever any haggle moves on, so older boards re-check whether they're still the newest. */
+  version: number;
+  latest: (id: string) => number;
+  offer: (p: Product, price: number) => void;
+  accept: (p: Product, price: number) => void;
+};
+const HaggleContext = createContext<HaggleActions | null>(null);
+const half = (n: number) => Math.round(n * 2) / 2;
 const OFFER_WORDS = /\b(take|offer|deal|how about|would you|could you do|for)\b|\$/i;
 
 const NEW_MS = 24 * 60 * 60 * 1000;
@@ -60,6 +76,7 @@ export default function Storefront() {
   const conversationId = useRef<string>(null);
   // Every offer and answer so far in this chat, per product, so each reply can show the whole haggle.
   const haggles = useRef(new Map<string, HaggleLine[]>());
+  const [haggleVersion, setHaggleVersion] = useState(0);
 
   const listings = useMemo(() => shop?.listings ?? [], [shop]);
   const now = shop?.now ?? 0;
@@ -130,6 +147,7 @@ export default function Storefront() {
           ...(a.unitPrice < a.listPrice && { listPrice: a.listPrice, conversationId: conversationId.current! }),
         },
         a.quantity,
+        { quiet: true },
       );
     }
     const mentioned = res.productIds.map((id) => byId.get(id)).filter((p): p is Product => !!p);
@@ -164,6 +182,7 @@ export default function Storefront() {
       if (!haggled.includes(a.listingId)) haggled.push(a.listingId);
       lastVerdict = "accept";
     }
+    if (haggled.length) setHaggleVersion((v) => v + 1);
     const mood: Mood =
       lastVerdict === "accept" || res.cartAdds.length
         ? "pleased"
@@ -182,9 +201,9 @@ export default function Storefront() {
           {haggled.map((id) => {
             const lines = haggles.current.get(id)!;
             // A snapshot, so this message keeps showing the haggle as it stood at this point.
-            return <HaggleRecord key={id} p={byId.get(id)!} lines={[...lines]} />;
+            return <HaggleBoard key={id} p={byId.get(id)!} lines={[...lines]} />;
           })}
-          {!res.cartAdds.length && mentioned.length > 0 && (
+          {!res.cartAdds.length && !haggled.length && mentioned.length > 0 && (
             <div className="scrollbar-none -mr-5 flex gap-3 overflow-x-auto pb-2 pr-5 pt-1">
               {mentioned.map((p) => (
                 <MiniProduct key={p.id} p={p} onOpen={() => setOpen(p)} />
@@ -263,6 +282,18 @@ export default function Storefront() {
           </div>
         )}
 
+        {!shop && (
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-label="Loading the shelf" aria-busy>
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="animate-pulse" style={{ animationDelay: `${i * 120}ms` }}>
+                <div className="aspect-[4/3] rounded-[6px] bg-surface-strong" />
+                <div className="mt-3 h-6 w-2/3 rounded-[3px] bg-surface-strong" />
+                <div className="mt-2 h-4 w-5/6 rounded-[3px] bg-surface" />
+              </div>
+            ))}
+          </div>
+        )}
+
         {shop && listings.length === 0 && (
           <div className="card rounded-[24px] p-12 text-center">
             <div className="font-display text-4xl">The shelves are bare.</div>
@@ -319,6 +350,14 @@ export default function Storefront() {
       </div>
 
       <div ref={chatBox} className="lg:sticky lg:top-24 lg:self-start">
+        <HaggleContext
+          value={{
+            version: haggleVersion,
+            latest: (id) => haggles.current.get(id)?.length ?? 0,
+            offer: (p, price) => ask(`Would you take ${usd(price)} for the ${p.title}?`),
+            accept: (p, price) => ask(`Deal. I'll take the ${p.title} at ${usd(price)}.`),
+          }}
+        >
         <Chat
           ref={chat}
           className="h-[620px] lg:h-[calc(100vh-8.5rem)]"
@@ -331,6 +370,7 @@ export default function Storefront() {
           }
           send={send}
         />
+        </HaggleContext>
       </div>
 
       <MiraButton chatBox={chatBox} />
@@ -472,7 +512,7 @@ function MiraButton({ chatBox }: { chatBox: React.RefObject<HTMLDivElement | nul
         chatVisible ? "pointer-events-none translate-y-3 opacity-0" : "opacity-100"
       }`}
     >
-      <Face size={32} />
+      <Mira size={34} />
       Ask {SHOPKEEPER}
     </button>
   );
@@ -618,66 +658,219 @@ function OfferDialog({ p, onClose, onSend }: { p: Product; onClose: () => void; 
 }
 
 /** Where the offer and the shop's answer sit against the tag price. */
+/** Starts at `from`, then moves to `to` straight after mount, so a CSS transition can show the change. */
+function useSettle(from: number, to: number) {
+  const [v, setV] = useState(from);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setV(to)));
+    return () => cancelAnimationFrame(id);
+  }, [to]);
+  return v;
+}
+
 /**
- * A haggle written out like a ledger on a kraft tag: the price on the tag, then every offer and answer in order.
- * When the shop says yes, the tag price is struck through and the agreed price is stamped on.
+ * A haggle as a little board on a kraft tag. A price track shows the tag, your offer and Mira's answer, with the gap
+ * between you shrinking as the rounds go; the newest round slides into place. Underneath, every round in order, then
+ * one-tap moves (accept, meet halfway, or your own figure). When it's a deal, both sides meet, the stamp lands with a
+ * burst of confetti and the price counts down from the tag to what you agreed.
  */
-function HaggleRecord({ p, lines }: { p: Product; lines: HaggleLine[] }) {
+function HaggleBoard({ p, lines }: { p: Product; lines: HaggleLine[] }) {
+  const actions = use(HaggleContext);
+  const yours = lines.filter((l) => l.who === "you");
+  const theirs = lines.filter((l) => l.who === "shop");
   const last = lines[lines.length - 1];
   const deal = last?.verdict === "accept" ? last.price : undefined;
+  const you = yours.at(-1)?.price ?? p.price;
+  const shop = deal ?? theirs.at(-1)?.price ?? p.price;
+  const prevYou = yours.at(-2)?.price ?? Math.min(you, ...lines.map((l) => l.price)) * 0.9;
+  const prevShop = theirs.length > 1 && deal === undefined ? theirs.at(-2)!.price : p.price;
+  const lo = Math.max(0, Math.min(...lines.map((l) => l.price), prevYou) * 0.88);
+  const pos = (n: number) => Math.min(100, Math.max(0, ((n - lo) / (p.price - lo || 1)) * 100));
+
+  const youAt = useSettle(pos(prevYou), pos(deal ?? you));
+  const shopAt = useSettle(pos(prevShop), pos(shop));
+  const gap = Math.max(0, shop - you);
+  const rounds = yours.length;
+  const open = deal === undefined && !(last?.who === "shop" && last.verdict === "decline" && last.final);
+  const isLatest = actions ? actions.latest(p.id) === lines.length : false;
+  const halfway = half((you + shop) / 2);
+  const [mine, setMine] = useState(() => Math.max(1, half((you + shop) / 2)));
+  const [showAll, setShowAll] = useState(false);
+  const stamp = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (deal === undefined || !stamp.current) return;
+    const el = stamp.current;
+    const t = setTimeout(() => burst(el), 820);
+    return () => clearTimeout(t);
+  }, [deal]);
+
   const note = (l: HaggleLine) =>
     l.who === "you"
       ? l.verdict === "accept"
-        ? "accepted"
-        : ""
+        ? "you said yes"
+        : "your offer"
       : l.verdict === "accept"
         ? "yes"
         : l.verdict === "decline"
           ? "not at that price"
           : l.final
             ? "best and final"
-            : "counter-offer";
+            : "counter";
+  const shown = showAll || lines.length <= 4 ? lines : lines.slice(-4);
+
   return (
-    <div className="rounded-[6px] bg-kraft p-4 text-ink dark:ring-1 dark:ring-line">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-display text-xl leading-none">{p.title}</span>
-        <span className="shrink-0 text-xs text-muted">
-          on the tag{" "}
-          <span className={`font-display text-xl text-ink ${deal !== undefined ? "tag-strike opacity-60" : ""}`}>{usd(p.price)}</span>
-        </span>
+    <div
+      className={`overflow-hidden rounded-[8px] bg-kraft text-ink dark:ring-1 dark:ring-line ${
+        deal !== undefined ? "animate-[thump_.45s_.8s_cubic-bezier(0.3,1.6,0.5,1)_both]" : ""
+      }`}
+    >
+      <div className="flex items-center gap-3 p-3 pb-0">
+        {p.image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.image} alt="" className="h-10 w-10 shrink-0 rounded-[4px] object-cover ring-1 ring-black/10" />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-display text-lg leading-tight">{p.title}</div>
+          <div className="text-xs text-muted">
+            {deal !== undefined ? (
+              <>
+                Agreed, down from <span className="tag-strike">{usd(p.price)}</span>
+              </>
+            ) : (
+              <>
+                Round {rounds}, {gap > 0 ? <span className="font-medium text-ink">{usd(gap)} apart</span> : "level"}. Tag {usd(p.price)}
+              </>
+            )}
+          </div>
+        </div>
+        <div className="shrink-0 text-right font-display text-3xl leading-none tabular-nums">
+          {deal !== undefined ? (
+            <RollingNumber from={p.price} to={deal} mode="count" trigger="load" delay={0.8} duration={0.9} prefix="$" decimals={2} />
+          ) : (
+            <span className="text-brand">{usd(shop)}</span>
+          )}
+        </div>
       </div>
-      <ol className="mt-3 space-y-1 border-t border-[var(--kraft-line)] pt-3 text-sm">
-        {lines.map((l, i) => {
-          const fresh = i >= lines.length - 2;
+
+      {/* the price track */}
+      <div className="relative mx-5 mb-3 mt-9 h-[3px] rounded-full bg-[var(--kraft-line)]">
+        <div
+          className={`absolute top-0 h-[3px] rounded-full transition-[left,right,background-color] duration-700 ease-[cubic-bezier(0.2,0,0,1)] ${
+            deal !== undefined ? "bg-ok" : "bg-brand/60"
+          }`}
+          style={{ left: `${Math.min(youAt, shopAt)}%`, right: `${100 - Math.max(youAt, shopAt)}%` }}
+        />
+        <span className="absolute -top-[5px] right-0 h-[13px] w-[3px] rounded-full bg-ink/40" title={`Tag ${usd(p.price)}`} />
+        <Pin at={youAt} tone="bg-ink" label={deal !== undefined ? "" : `You ${usd(you)}`} below />
+        <Pin at={shopAt} tone={deal !== undefined ? "bg-ok" : "bg-brand"} label={deal !== undefined ? `Agreed ${usd(deal)}` : `${SHOPKEEPER} ${usd(shop)}`} />
+      </div>
+
+      <ol className="mt-8 space-y-0.5 px-3 text-sm">
+        {lines.length > shown.length && (
+          <li>
+            <button onClick={() => setShowAll(true)} className="text-xs text-muted underline underline-offset-4 hover:text-ink">
+              Show {lines.length - shown.length} earlier
+            </button>
+          </li>
+        )}
+        {shown.map((l, i) => {
+          const idx = lines.length - shown.length + i;
+          const fresh = idx >= lines.length - 2;
           return (
             <li
-              key={i}
-              className={`flex items-baseline gap-3 ${fresh ? "haggle-line" : ""}`}
-              style={fresh ? { animationDelay: `${(i - (lines.length - 2)) * 350}ms` } : undefined}
+              key={idx}
+              className={`flex items-baseline gap-3 rounded-[4px] px-2 py-1 ${l.who === "shop" ? "bg-black/[0.04] dark:bg-white/[0.04]" : ""} ${
+                fresh ? "haggle-line" : ""
+              }`}
+              style={fresh ? { animationDelay: `${(idx - (lines.length - 2)) * 300}ms` } : undefined}
             >
               <span className="w-10 shrink-0 text-muted">{l.who === "you" ? "You" : SHOPKEEPER}</span>
               <span className="font-display text-lg leading-none tabular-nums">{usd(l.price)}</span>
-              <span className="text-xs text-muted">{note(l)}</span>
+              <span className="ml-auto text-xs text-muted">{note(l)}</span>
             </li>
           );
         })}
       </ol>
-      {deal !== undefined && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+
+      {deal !== undefined ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 pt-3">
           <span
+            ref={stamp}
             className="haggle-stamp inline-block rounded-[4px] border-2 border-brand px-2.5 py-1 font-display text-2xl leading-none text-brand"
             style={{ animationDelay: "700ms" }}
           >
             Deal at {usd(deal)}
           </span>
           {deal < p.price && (
-            <span className="haggle-line text-xs text-muted" style={{ animationDelay: "1000ms" }}>
-              {usd(p.price - deal)} off the tag
+            <span className="haggle-line rounded-full bg-ok/15 px-2.5 py-0.5 text-xs font-medium text-ok" style={{ animationDelay: "1100ms" }}>
+              You saved {usd(p.price - deal)}
             </span>
           )}
         </div>
+      ) : open && isLatest && actions ? (
+        <div className="mt-2 space-y-2 border-t border-[var(--kraft-line)] p-3">
+          <div className="flex flex-wrap gap-2">
+            {last?.who === "shop" && last.verdict !== "decline" && (
+              <button onClick={() => actions.accept(p, shop)} className="btn-ink rounded-[6px] px-3 py-1.5 text-sm">
+                Accept {usd(shop)}
+              </button>
+            )}
+            {halfway > you && halfway < shop && !last?.final && (
+              <button onClick={() => actions.offer(p, halfway)} className="btn-line rounded-[6px] bg-paper/60 px-3 py-1.5 text-sm">
+                Meet halfway, {usd(halfway)}
+              </button>
+            )}
+          </div>
+          <form
+            className="flex items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              actions.offer(p, mine);
+            }}
+          >
+            <span className="mr-1 text-xs text-muted">Or offer</span>
+            <button type="button" aria-label="Lower my offer by 50 cents" onClick={() => setMine((m) => Math.max(0.5, m - 0.5))} className="btn-line h-8 w-8 rounded-[6px] bg-paper/60 text-sm">
+              −
+            </button>
+            <label className="flex h-8 w-20 items-center rounded-[6px] border border-line-strong bg-paper px-2 text-sm focus-within:border-ink">
+              <span className="text-muted">$</span>
+              <input
+                inputMode="decimal"
+                value={mine}
+                onChange={(e) => setMine(Number(e.target.value.replace(/[^0-9.]/g, "")) || 0)}
+                aria-label="Your offer"
+                className="w-full bg-transparent pl-0.5 tabular-nums outline-none focus-visible:outline-none"
+              />
+            </label>
+            <button type="button" aria-label="Raise my offer by 50 cents" onClick={() => setMine((m) => Math.min(p.price, m + 0.5))} className="btn-line h-8 w-8 rounded-[6px] bg-paper/60 text-sm">
+              +
+            </button>
+            <button disabled={!(mine > 0 && mine < p.price)} className="btn-line ml-1 h-8 rounded-[6px] bg-paper/60 px-3 text-sm disabled:opacity-40">
+              Send
+            </button>
+          </form>
+        </div>
+      ) : (
+        <div className="h-3" />
       )}
     </div>
+  );
+}
+
+function Pin({ at, tone, label, below }: { at: number; tone: string; label: string; below?: boolean }) {
+  return (
+    <span
+      className="absolute top-[1.5px] -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 ease-[cubic-bezier(0.2,0,0,1)]"
+      style={{ left: `${at}%` }}
+    >
+      <span className={`block h-3.5 w-3.5 rounded-full ring-2 ring-[var(--kraft)] ${tone}`} />
+      {label && (
+        <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium ${below ? "top-5" : "-top-6"}`}>
+          {label}
+        </span>
+      )}
+    </span>
   );
 }
 

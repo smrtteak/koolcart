@@ -1,5 +1,5 @@
 // Tiny dependency-free confetti burst for successful payments.
-const COLORS = ["#1f4fd1", "#f2b83a", "#1f1b16", "#2e7d4f", "#f7c6b0"];
+const COLORS = ["#b0532f", "#f2b83a", "#1f1b16", "#e8d9b8", "#8fb39a"];
 
 export function celebrate() {
   if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -23,4 +23,34 @@ export function celebrate() {
     );
   }
   setTimeout(() => layer.remove(), 3400);
+}
+
+/** A short burst of confetti thrown outward from one element, e.g. a "Deal" stamp landing. */
+export function burst(from: Element, count = 36) {
+  if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = from.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const layer = document.createElement("div");
+  layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden";
+  document.body.appendChild(layer);
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement("span");
+    const size = 5 + Math.random() * 5;
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+    const dist = 70 + Math.random() * 90;
+    piece.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size * 0.6}px;background:${COLORS[i % COLORS.length]};border-radius:1px`;
+    layer.appendChild(piece);
+    piece.animate(
+      [
+        { transform: "translate(-50%,-50%) rotate(0)", opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist + 60}px)) rotate(${Math.random() * 540}deg)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 900 + Math.random() * 500, easing: "cubic-bezier(.15,.7,.3,1)", fill: "forwards" },
+    );
+  }
+  setTimeout(() => layer.remove(), 1600);
 }

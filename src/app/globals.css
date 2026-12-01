@@ -372,6 +372,18 @@ p {
     transform: scale(1);
   }
 }
+/* A deal landing: the haggle board gives a small, satisfying thump. */
+@keyframes thump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.025) rotate(-0.4deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
 @keyframes wiggle {
   0% {
     transform: scale(0.6);

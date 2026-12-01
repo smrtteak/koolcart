@@ -24,7 +24,8 @@ type CartApi = {
   subtotal: number;
   open: boolean;
   setOpen: (open: boolean) => void;
-  add: (item: Omit<CartItem, "qty">, qty?: number) => void;
+  /** Adds to the cart and opens it, unless `quiet` (e.g. a deal made in the chat, which shows its own confirmation). */
+  add: (item: Omit<CartItem, "qty">, qty?: number, opts?: { quiet?: boolean }) => void;
   setQty: (id: string, qty: number) => void;
   clear: () => void;
 };
@@ -65,7 +66,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     subtotal: items.reduce((s, i) => s + i.price * i.qty, 0),
     open,
     setOpen,
-    add: (item, qty = 1) => {
+    add: (item, qty = 1, opts) => {
       setItems((prev) => {
         const existing = prev.find((i) => i.id === item.id);
         if (existing) {
@@ -78,7 +79,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
         return [...prev, { ...item, qty: Math.min(item.stock, qty) }];
       });
-      setOpen(true);
+      if (!opts?.quiet) setOpen(true);
     },
     setQty: (id, qty) =>
       setItems((prev) =>
