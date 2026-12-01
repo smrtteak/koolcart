@@ -481,6 +481,7 @@ function Hero({ featured, onAsk, onOpen }: { featured?: Product; onAsk: (t: stri
           <img
             src={featured.image}
             alt=""
+            onLoad={crispIfTiny}
             className="img-settle absolute inset-0 h-full w-full object-cover transition-transform duration-[1600ms] ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.03]"
           />
         )}
@@ -592,13 +593,14 @@ function ProductCard({
   return (
     <article className="group min-w-0">
       <div className="relative aspect-square overflow-hidden bg-stone">
-        <button onClick={onOpen} className="absolute inset-0 grid place-items-center p-[9%]" aria-label={`Open ${p.title}`}>
+        <button onClick={onOpen} className="absolute inset-0 grid place-items-center" aria-label={`Open ${p.title}`}>
           {p.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={p.image}
               alt={p.title}
-              className={`img-settle max-h-full max-w-full object-contain transition-transform duration-[1200ms] ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.04] ${
+              onLoad={crispIfTiny}
+              className={`img-settle absolute inset-[9%] h-[82%] w-[82%] object-contain transition-transform duration-[1200ms] ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.04] ${
                 soldOut ? "opacity-50 grayscale" : ""
               }`}
             />
@@ -1002,7 +1004,7 @@ function ProductModal({
         >
           {p.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.image} alt={p.title} className="h-full w-full object-contain" />
+            <img src={p.image} alt={p.title} onLoad={crispIfTiny} className="h-full w-full object-contain" />
           ) : (
             <span className="font-display text-9xl text-muted">{p.title.charAt(0)}</span>
           )}
@@ -1081,6 +1083,15 @@ function Thumb({ src, title, size }: { src?: string; title: string; size: number
       )}
     </span>
   );
+}
+
+/**
+ * Pictures are always scaled to fill their frame. A very small one (pixel art, a sprite, a thumbnail) would turn to
+ * mush when enlarged that much, so it's drawn with hard pixel edges instead.
+ */
+function crispIfTiny(e: React.SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget;
+  if (Math.max(img.naturalWidth, img.naturalHeight) < 320) img.style.imageRendering = "pixelated";
 }
 
 /** A picture's width ÷ height once it has loaded (4:3 until then), for layouts that follow the picture's shape. */
