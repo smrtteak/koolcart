@@ -449,6 +449,19 @@ p {
     transform: translateY(-4px);
   }
 }
+/* A wrong or incomplete PIN: the boxes give a short shake. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
 @keyframes wiggle {
   0% {
     transform: scale(0.6);

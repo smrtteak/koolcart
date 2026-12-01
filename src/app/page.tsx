@@ -1063,6 +1063,7 @@ function ProductModal({
               <div className="text-xs text-muted">Or skip the cart and pay for this one now:</div>
               <Checkout
                 amount={p.price}
+                items={[{ title: p.title, image: p.image, qty: 1, price: p.price }]}
                 createOrder={async () =>
                   (await postJSON<{ orderId: string }>("/api/checkout", { listingId: p.id })).orderId
                 }

@@ -222,6 +222,7 @@ function CartDrawer() {
             <p className="text-xs text-muted">Free returns within 30 days. Want a better price? Haggle with Mira and the deal lands here.</p>
             <Checkout
               amount={subtotal}
+              items={items.map((i) => ({ title: i.title, image: i.image, qty: i.qty, price: i.price, listPrice: i.listPrice }))}
               createOrder={async () => {
                 const res = await fetch("/api/checkout", {
                   method: "POST",
