@@ -327,10 +327,22 @@ function Studio({
                       <div className="text-xs text-muted">{l.category}</div>
                     </div>
                     <div className="text-right">
-                      <div className="font-display text-xl">{usd(l.price)}</div>
-                      <div className="eyebrow text-muted">won&apos;t go below {usd(l.floorPrice)}</div>
+                      <div className="font-display text-xl tabular-nums">{usd(l.price)}</div>
+                      <div className="eyebrow text-muted tabular-nums">won&apos;t go below {usd(l.floorPrice)}</div>
                     </div>
                   </div>
+                  <PriceEditor
+                    listing={l}
+                    busy={busyId === l.id}
+                    onSave={(price, floorPrice) =>
+                      act(l.id, () => patchJSON(`/api/listings/${l.id}`, { price, floorPrice }))
+                    }
+                    onAsk={() =>
+                      chat.current?.send(
+                        `What would be a fair price tag and lowest price for "${l.title}" (${l.id})? Suggest both with a one-line reason, and set them if I say yes.`,
+                      )
+                    }
+                  />
                   <div>
                     <div className="mb-1 flex items-baseline justify-between text-[11px] text-muted">
                       <span>Haggling</span>
@@ -558,6 +570,155 @@ function ListingPreview({ l }: { l: Listing }) {
         see it →
       </Link>
     </div>
+  );
+}
+
+/** How far below the tag the shop's AI may go when a buyer haggles. "Suggested" is what new listings get. */
+const FLOOR_PRESETS = [
+  { off: 0.05, label: "5% off", hint: "barely budge" },
+  { off: 0.1, label: "10% off", hint: "a small deal" },
+  { off: 0.15, label: "15% off", hint: "suggested" },
+  { off: 0.25, label: "25% off", hint: "clear it out" },
+];
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Price tag + lowest price in one place. Sellers rarely know what a "floor" is, so they pick how much of a
+ * discount they're happy to give and the floor is worked out for them; a custom amount is still possible.
+ */
+function PriceEditor({
+  listing,
+  busy,
+  onSave,
+  onAsk,
+}: {
+  listing: Listing;
+  busy: boolean;
+  onSave: (price: number, floorPrice: number) => Promise<void>;
+  onAsk: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [price, setPrice] = useState("");
+  const [floor, setFloor] = useState("");
+
+  function start() {
+    setPrice(listing.price.toFixed(2));
+    setFloor(listing.floorPrice.toFixed(2));
+    setOpen(true);
+  }
+
+  const p = Number(price);
+  const f = Number(floor);
+  const priceOk = Number.isFinite(p) && p > 0;
+  const floorOk = Number.isFinite(f) && f > 0 && f <= p;
+  const changed = round2(p) !== listing.price || round2(f) !== listing.floorPrice;
+  const activeOff = priceOk ? FLOOR_PRESETS.find((x) => round2(p * (1 - x.off)) === round2(f))?.off : undefined;
+
+  function setPriceKeepingDiscount(next: string) {
+    // Moving the tag moves the floor with it, so the chosen discount stays the same.
+    const n = Number(next);
+    if (priceOk && Number.isFinite(n) && n > 0) setFloor(round2(n * (f / p)).toFixed(2));
+    setPrice(next);
+  }
+
+  if (!open) {
+    return (
+      <div className="flex items-center justify-between text-xs">
+        <button onClick={start} className="text-brand underline-offset-4 hover:underline">
+          change price
+        </button>
+        <span className="text-muted tabular-nums">
+          {Math.round((1 - listing.floorPrice / listing.price) * 100)}% haggle room
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!priceOk || !floorOk) return;
+        await onSave(round2(p), round2(f));
+        setOpen(false);
+      }}
+      className="animate-[fadeIn_.2s_ease-out_both] space-y-3 rounded-[12px] border border-line bg-surface p-3"
+    >
+      <label className="block">
+        <span className="text-xs text-muted">Price tag</span>
+        <div className="mt-1 flex items-center rounded-lg border border-line bg-paper px-2.5 focus-within:border-brand">
+          <span className="text-muted">$</span>
+          <input
+            inputMode="decimal"
+            value={price}
+            onChange={(e) => setPriceKeepingDiscount(e.target.value)}
+            className="w-full bg-transparent px-1 py-1.5 text-sm tabular-nums focus-visible:outline-none"
+          />
+        </div>
+      </label>
+
+      <div>
+        <div className="text-xs text-muted">How much off will you take when someone haggles?</div>
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          {FLOOR_PRESETS.map((x) => {
+            const on = activeOff === x.off;
+            return (
+              <button
+                type="button"
+                key={x.off}
+                disabled={!priceOk}
+                onClick={() => setFloor(round2(p * (1 - x.off)).toFixed(2))}
+                className={`rounded-lg border px-2 py-1.5 text-left transition-colors disabled:opacity-40 ${
+                  on ? "border-ink bg-ink text-paper" : "border-line bg-paper hover:border-line-strong"
+                }`}
+              >
+                <div className="text-xs font-medium">{x.label}</div>
+                <div className={`text-[11px] tabular-nums ${on ? "opacity-70" : "text-muted"}`}>
+                  {priceOk ? `lowest ${usd(round2(p * (1 - x.off)))}` : "—"} · {x.hint}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        <label className="mt-2 flex items-center gap-2 text-xs text-muted">
+          or exactly
+          <span className="flex flex-1 items-center rounded-lg border border-line bg-paper px-2 focus-within:border-brand">
+            $
+            <input
+              inputMode="decimal"
+              value={floor}
+              onChange={(e) => setFloor(e.target.value)}
+              aria-label="Lowest price"
+              className="w-full bg-transparent px-1 py-1 text-sm text-ink tabular-nums focus-visible:outline-none"
+            />
+          </span>
+        </label>
+        {priceOk && !floorOk && <div className="mt-1 text-xs text-warn">Your lowest price can&apos;t be above the tag.</div>}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          disabled={busy || !priceOk || !floorOk || !changed}
+          className="btn-ink rounded-full px-4 py-1.5 text-xs disabled:opacity-40"
+        >
+          {busy ? "Saving…" : "Save"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="btn-line rounded-full px-4 py-1.5 text-xs">
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onAsk();
+            setOpen(false);
+          }}
+          className="ml-auto text-xs text-brand underline-offset-4 hover:underline"
+        >
+          Not sure? Ask the helper
+        </button>
+      </div>
+    </form>
   );
 }
 
