@@ -33,17 +33,13 @@ export function TopBar() {
             </>
           ) : (
             <>
-              Pay in seconds with <span className="text-ink">KoolUPI</span>
+              Pay in seconds with&nbsp;<span className="text-ink">KoolUPI.</span>
             </>
           )}
         </span>
-        <span className="hidden opacity-40 sm:inline">·</span>
-        <span className="hidden sm:inline">Free returns for 30 days</span>
-        <span className="hidden opacity-40 md:inline">·</span>
-        <span className="hidden md:inline">Offers welcome</span>
+        <span className="hidden sm:inline">Returns are free for 30 days.</span>
         {config?.testCard && (
           <>
-            <span className="opacity-40">·</span>
             <span className="text-brand">Demo shop: pay with the test card at checkout, no account needed</span>
           </>
         )}

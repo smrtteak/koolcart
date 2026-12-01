@@ -228,17 +228,14 @@ function Studio({
       <div className="min-w-0 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="eyebrow text-brand">
-              the back room ·{" "}
-              <button onClick={onChangeName} className="underline decoration-dotted underline-offset-4 hover:text-ink">
-                not {name}?
-              </button>
-            </div>
             <h1 className="font-display text-5xl leading-none sm:text-6xl">{name}&apos;s shelf</h1>
+            <button onClick={onChangeName} className="mt-1 text-sm text-muted underline decoration-line-strong underline-offset-4 hover:text-ink">
+              Not {name}? Switch seller
+            </button>
           </div>
           <div className="flex gap-2">
             <Link href="/" className="btn-line rounded-full px-4 py-2 text-sm">
-              See the shop →
+              See the shop
             </Link>
             <button
               onClick={() => setListing((v) => !v)}
@@ -860,7 +857,6 @@ function NewListing({
 
       <div className="space-y-4">
         <div>
-          <div className="eyebrow text-brand">sell something</div>
           <h2 className="font-display text-2xl">What are you selling?</h2>
         </div>
         <label className="block">
@@ -1010,7 +1006,6 @@ function PasscodeGate({ name, onUnlock, onBack }: { name: string; onUnlock: (pas
   return (
     <div className="mx-auto max-w-md pt-10">
       <form onSubmit={submit} className="card rounded-[24px] p-8">
-        <div className="eyebrow text-brand">staff only, mostly</div>
         <h1 className="font-display text-5xl leading-none">The back room</h1>
         <p className="mt-3 text-sm text-muted">
           &ldquo;{name}&rdquo; is the house account that runs the starter shelf, so it needs the seller passcode. Judges:
@@ -1053,7 +1048,6 @@ function NameGate({ onSave }: { onSave: (name: string) => void }) {
         }}
         className="card rounded-[24px] p-8"
       >
-        <div className="eyebrow text-brand">pull up a stool</div>
         <h1 className="font-display text-5xl leading-none">Who&apos;s selling?</h1>
         <p className="mt-3 text-sm text-muted">
           Koolcart is a shared market: anyone can sell here. Your name goes on everything you list, so shoppers know who

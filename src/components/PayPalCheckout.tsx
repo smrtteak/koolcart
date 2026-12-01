@@ -153,7 +153,7 @@ export function PayPalModeBadge() {
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-50" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
         </span>
-        <span className="hidden sm:inline">Demo payments · KoolUPI</span>
+        <span className="hidden sm:inline">KoolUPI demo payments</span>
         <span className="sm:hidden">Demo</span>
       </span>
     );

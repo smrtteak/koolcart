@@ -80,7 +80,6 @@ function Returns() {
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
       <div>
-        <div className="eyebrow text-brand">no fuss, promise</div>
         <h1 className="font-display text-5xl leading-none sm:text-6xl">Returns &amp; exchanges</h1>
         <p className="mt-3 max-w-lg text-muted">
           Something not quite right? Tell us what happened and we&apos;ll sort it out. Your order number is on the

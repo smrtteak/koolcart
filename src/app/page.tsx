@@ -6,9 +6,6 @@ import { useCart } from "@/components/Cart";
 import { Chat, postJSON, useLive, wire, type ChatHandle, type Step, type Turn } from "@/components/Chat";
 import { Checkout } from "@/components/Checkout";
 import { celebrate } from "@/components/celebrate";
-import BlurText from "@/components/bits/BlurText";
-import SpotlightCard from "@/components/bits/SpotlightCard";
-import { useTheme } from "@/components/ThemeToggle";
 
 type Product = {
   id: string;
@@ -32,7 +29,6 @@ const NEW_MS = 24 * 60 * 60 * 1000;
 const usd = (n: number) => `$${n.toFixed(2)}`;
 // Starter-catalog items have no seller name; they belong to the house shop.
 const maker = (p: { sellerName?: string }) => p.sellerName ?? "Koolcart";
-// Small, stable per-item rotation so stickers look placed by hand.
 function ago(iso: string, now: number) {
   const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
   if (s < 60) return "just now";
@@ -63,6 +59,13 @@ export default function Storefront() {
   const byId = useMemo(() => new Map(listings.map((l) => [l.id, l])), [listings]);
   const categories = useMemo(() => ["All", ...new Set(listings.map((l) => l.category))], [listings]);
   const makers = useMemo(() => [...new Set(listings.map(maker))].sort((a, b) => a.localeCompare(b)), [listings]);
+  // The hero's example: an item with a photo and a price worth haggling over. It skips the newest item, which
+  // already leads the shelf as the featured one.
+  const example = useMemo(() => {
+    const newest = listings.reduce<Product | undefined>((a, l) => (!a || l.createdAt > a.createdAt ? l : a), undefined);
+    return listings.find((l) => l.image && l.price >= 8 && l.stock > 0 && l.id !== newest?.id);
+  }, [listings]);
+  const browsing = category === "All" && makerFilter === "All makers" && !query.trim();
 
   const visible = useMemo(() => {
     // Every word typed must appear somewhere in the product: its name, blurb, category, tags or maker.
@@ -159,9 +162,10 @@ export default function Storefront() {
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="lg:col-span-2">
+        <Hero example={example} onAsk={ask} onOpen={setOpen} />
+      </div>
       <div className="min-w-0 space-y-7">
-        <Hero shopName={shop?.shopName} onAsk={ask} />
-        <Ticker sales={shop?.recent ?? []} now={now} />
 
         {listings.length > 0 && (
           <SearchBar
@@ -174,48 +178,51 @@ export default function Storefront() {
         )}
 
         {listings.length > 0 && (
-          <div className="flex flex-wrap items-end gap-3">
-            <h2 className="mr-auto font-display text-4xl leading-none">
-              On the shelf{" "}
-              <span className="eyebrow normal-case text-muted">
-                ({listings.length} things from {makers.length} {makers.length === 1 ? "maker" : "makers"})
-              </span>
-            </h2>
-            <div className="scrollbar-none flex gap-1.5 overflow-x-auto">
-              {categories.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCategory(c)}
-                  className={`shrink-0 rounded-full border border-line px-3.5 py-1 text-sm font-bold transition ${
-                    category === c ? "bg-ink text-paper" : "bg-paper hover:bg-surface-strong"
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 className="font-display text-5xl leading-none">On the shelf</h2>
+              <LastSale sale={shop?.recent?.[0]} now={now} />
             </div>
-            {makers.length > 1 && (
-              <select
-                value={makerFilter}
-                onChange={(e) => setMakerFilter(e.target.value)}
-                aria-label="Filter by maker"
-                className="rounded-full border border-line bg-paper px-3 py-1 text-sm font-semibold outline-none"
-              >
-                <option>All makers</option>
-                {makers.map((m) => (
-                  <option key={m}>{m}</option>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="scrollbar-none -mx-1 flex min-w-0 flex-1 basis-full gap-1 overflow-x-auto px-1 md:basis-0" role="tablist" aria-label="Category">
+                {categories.map((c) => (
+                  <button
+                    key={c}
+                    role="tab"
+                    aria-selected={category === c}
+                    onClick={() => setCategory(c)}
+                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                      category === c ? "bg-ink text-paper" : "text-muted hover:bg-surface-strong hover:text-ink"
+                    }`}
+                  >
+                    {c === "All" ? `Everything (${listings.length})` : c}
+                  </button>
                 ))}
+              </div>
+              {makers.length > 1 && (
+                <select
+                  value={makerFilter}
+                  onChange={(e) => setMakerFilter(e.target.value)}
+                  aria-label="Filter by maker"
+                  className="rounded-full border border-line bg-paper px-3 py-1.5 text-sm outline-none"
+                >
+                  <option>All makers</option>
+                  {makers.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              )}
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as typeof sort)}
+                aria-label="Sort"
+                className="rounded-full border border-line bg-paper px-3 py-1.5 text-sm outline-none"
+              >
+                <option value="new">Newest first</option>
+                <option value="low">Cheapest first</option>
+                <option value="high">Priciest first</option>
               </select>
-            )}
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as typeof sort)}
-              className="rounded-full border border-line bg-paper px-3 py-1 text-sm font-semibold outline-none"
-            >
-              <option value="new">Newest first</option>
-              <option value="low">Cheapest first</option>
-              <option value="high">Priciest first</option>
-            </select>
+            </div>
           </div>
         )}
 
@@ -258,11 +265,12 @@ export default function Storefront() {
           </div>
         )}
 
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((p) => (
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map((p, i) => (
             <ProductCard
               key={p.id}
               p={p}
+              featured={browsing && i === 0}
               isNew={now - new Date(p.createdAt).getTime() < NEW_MS}
               inCart={cart.items.some((c) => c.id === p.id)}
               onOpen={() => setOpen(p)}
@@ -365,7 +373,16 @@ function SearchBar({
   );
 }
 
-function Hero({ shopName, onAsk }: { shopName?: string; onAsk: (t: string) => void }) {
+// Prices for the hero's example haggle, worked out from the item's real tag so the numbers look like a real stall.
+function exampleHaggle(price: number) {
+  const half = (n: number) => Math.round(n * 2) / 2;
+  const offer = Math.max(1, half(price * 0.7));
+  const counter = half(price * 0.9);
+  const deal = half((offer + counter) / 2 + 0.25);
+  return { offer, counter, deal };
+}
+
+function Hero({ example, onAsk, onOpen }: { example?: Product; onAsk: (t: string) => void; onOpen: (p: Product) => void }) {
   const [q, setQ] = useState("");
   const [hint, setHint] = useState(0);
   useEffect(() => {
@@ -373,69 +390,125 @@ function Hero({ shopName, onAsk }: { shopName?: string; onAsk: (t: string) => vo
     return () => clearInterval(t);
   }, []);
   return (
-    <section className="hero card relative overflow-hidden rounded-[28px] px-6 py-10 sm:px-10 sm:py-12">
-      <span className="hero-pill absolute right-5 top-5 hidden animate-[fadeIn_.6s_.9s_both] rounded-full border px-3 py-1 text-xs sm:block">
-        offers welcome!
-      </span>
-      <div className="eyebrow animate-[fadeIn_.5s_both]">{shopName ? `Welcome to ${shopName}` : "Welcome in"}</div>
-      <h1 className="mt-1 max-w-2xl font-display text-[clamp(2.6rem,6.5vw,5rem)] leading-[.95] tracking-tight">
-        <BlurText
-          text="Little things, picked with care."
-          trigger="load"
-          animateBy="words"
-          delay={90}
-          wordClassName={(w) => (w === 2 ? "hero-word" : "")}
-        />
-      </h1>
-      <p className="hero-sub mt-4 max-w-lg animate-[fadeIn_.6s_.5s_both] text-[15px] leading-relaxed">
-        Have a look around. If you&apos;re not sure what you want, ask the shopkeeper. And if a price
-        feels a bit high, go ahead and make an offer. We don&apos;t mind.
-      </p>
-      <form
-        className="mt-7 flex max-w-xl animate-[fadeIn_.6s_.7s_both] items-center gap-2 rounded-full border border-line bg-paper p-1.5 pl-5 text-ink"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (q.trim()) onAsk(q.trim());
-          setQ("");
-        }}
-      >
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={`I'm looking for ${PROMPTS[hint]}…`}
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none focus-visible:outline-none placeholder:text-muted"
-        />
-        <button className="btn-ink shrink-0 rounded-full px-5 py-2 text-sm">
-          Ask
-        </button>
-      </form>
+    <section className="grid grid-cols-1 items-end gap-10 border-b border-line pb-12 pt-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-10">
+      <div>
+        <h1 className="max-w-[11ch] font-display text-[clamp(3.6rem,9vw,8.5rem)] leading-[0.82]">
+          Every price here is open to an offer.
+        </h1>
+        <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted">
+          Things made by small makers, and a shopkeeper who&apos;ll haggle with you. Tell it what you&apos;re after, or
+          name your price on anything you see.
+        </p>
+        <form
+          className="mt-6 flex max-w-lg items-center gap-2 rounded-full border border-line-strong bg-paper p-1.5 pl-5 transition-colors focus-within:border-ink"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (q.trim()) onAsk(q.trim());
+            setQ("");
+          }}
+        >
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={`I'm looking for ${PROMPTS[hint]}`}
+            aria-label="Ask the shopkeeper"
+            className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none focus-visible:outline-none placeholder:text-muted"
+          />
+          <button className="btn-ink shrink-0 rounded-full px-5 py-2 text-sm">
+            Ask<span className="hidden sm:inline"> the shopkeeper</span>
+          </button>
+        </form>
+      </div>
+      {example && <HaggleDemo p={example} onOpen={() => onOpen(example)} />}
     </section>
   );
 }
 
-function Ticker({ sales, now }: { sales: Sale[]; now: number }) {
-  const items = sales.length
-    ? sales.map(
-        (s) => `Someone picked up the ${s.title} for ${usd(s.total)}${s.negotiated ? " after a little haggling" : ""} · ${ago(s.at, now)}`,
-      )
-    : ["Free returns for 30 days", "Pay in seconds with KoolUPI", "Make an offer on anything", "New things added every week"];
-  const loop = [...items, ...items];
+/**
+ * The page's one orchestrated moment: a real item's tag swings in on its string, an example haggle plays out
+ * underneath, and the agreed price is stamped on. With reduced motion it shows the finished state straight away.
+ */
+function HaggleDemo({ p, onOpen }: { p: Product; onOpen: () => void }) {
+  const { offer, counter, deal } = exampleHaggle(p.price);
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t = setTimeout(() => setStep(4), 0);
+      return () => clearTimeout(t);
+    }
+    const timers = [900, 1900, 2900, 3900].map((ms, i) => setTimeout(() => setStep(i + 1), ms));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  const lines: [string, string][] = [
+    ["You", `Would you take ${usd(offer)}?`],
+    ["Shop", `It's handmade. I could do ${usd(counter)}.`],
+    ["You", `Meet me at ${usd(deal)}?`],
+  ];
   return (
-    <div className="overflow-hidden border-y border-line py-3 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
-      <div className="flex w-max animate-[marquee_50s_linear_infinite] gap-10 pl-10 text-sm text-muted hover:[animation-play-state:paused]">
-        {loop.map((t, i) => (
-          <span key={i} className="flex items-center gap-3 whitespace-nowrap">
-            <span className="h-1 w-1 rounded-full bg-brand" />
-            {t}
+    <figure className="relative mx-auto w-full max-w-[17rem] sm:max-w-sm md:mx-0 md:justify-self-end">
+      <div className="tag-swing flex flex-col items-center">
+        <svg width="2" height="44" aria-hidden className="text-line-strong">
+          <line x1="1" y1="0" x2="1" y2="44" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+        <button
+          onClick={onOpen}
+          className="group w-full rounded-[6px] bg-kraft p-3 pb-4 text-left text-ink shadow-[0_18px_40px_-24px_rgb(60_40_20/0.45)] dark:shadow-none dark:ring-1 dark:ring-line"
+        >
+          <span className="mx-auto mb-3 block h-3 w-3 rounded-full bg-background ring-1 ring-[var(--kraft-line)]" aria-hidden />
+          <span className="block aspect-[5/3] overflow-hidden rounded-[3px] bg-paper">
+            {p.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.image} alt="" className="h-full w-full object-cover" />
+            )}
           </span>
-        ))}
+          <span className="mt-3 flex items-end justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block truncate font-display text-2xl leading-none">{p.title}</span>
+              <span className="mt-1 block text-xs text-muted">Made by {maker(p)}</span>
+            </span>
+            <span className="relative shrink-0 text-right font-display leading-none">
+              <span className={`block text-3xl transition-[opacity,font-size] duration-300 ${step === 4 ? "tag-strike text-xl opacity-50" : ""}`}>
+                {usd(p.price)}
+              </span>
+              {step === 4 && <span className="haggle-line block text-4xl text-brand">{usd(deal)}</span>}
+            </span>
+          </span>
+        </button>
       </div>
-    </div>
+      <figcaption className="mt-5 min-h-[7.5rem] space-y-1.5 text-sm" aria-live="polite">
+        {lines.slice(0, Math.min(step, 3)).map(([who, text], i) => (
+          <div key={i} className={`haggle-line flex gap-3 ${who === "Shop" ? "text-ink" : "text-muted"}`}>
+            <span className="w-9 shrink-0 font-medium text-ink">{who}</span>
+            <span>{text}</span>
+          </div>
+        ))}
+        {step === 4 && (
+          <div className="flex items-center gap-3 pt-1">
+            <span className="w-9 shrink-0 font-medium">Shop</span>
+            <span className="haggle-stamp inline-block rounded-[4px] border-2 border-brand px-2 py-0.5 font-display text-xl leading-none text-brand">
+              Deal at {usd(deal)}
+            </span>
+          </div>
+        )}
+        <p className="pt-2 text-xs text-muted">An example. Each maker decides how low they&apos;ll go.</p>
+      </figcaption>
+    </figure>
+  );
+}
+
+function LastSale({ sale, now }: { sale?: Sale; now: number }) {
+  if (!sale) return null;
+  return (
+    <p className="text-sm text-muted">
+      Last sale: the {sale.title} for <span className="text-ink tabular-nums">{usd(sale.total)}</span>
+      {sale.negotiated ? ", after some haggling" : ""}, {ago(sale.at, now)}.
+    </p>
   );
 }
 
 function ProductCard({
   p,
+  featured,
   isNew,
   inCart,
   onOpen,
@@ -443,6 +516,7 @@ function ProductCard({
   onOffer,
 }: {
   p: Product;
+  featured?: boolean;
   isNew: boolean;
   inCart: boolean;
   onOpen: () => void;
@@ -450,71 +524,56 @@ function ProductCard({
   onOffer: () => void;
 }) {
   const soldOut = p.stock === 0;
-  const theme = useTheme();
+  const note = soldOut ? "Sold out" : p.stock <= 2 ? `Only ${p.stock} left` : isNew ? "New this week" : null;
   return (
-    <SpotlightCard
-      theme={theme}
-      spotlightColor={theme === "dark" ? "#ffffff" : "#b0532f"}
-      intensity={theme === "dark" ? 0.5 : 0.9}
-      className="card press group relative animate-[pop_.4s_cubic-bezier(0.2,0,0,1)_both] rounded-[22px] p-3"
-      style={{ "--spotlight-card-surface": "var(--paper)", "--spotlight-card-shadow": "var(--card-shadow)" } as React.CSSProperties}
+    <article
+      className={`group flex min-w-0 flex-col ${featured ? "sm:col-span-2 sm:grid sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:items-end sm:gap-6" : ""}`}
     >
-        <button
-          onClick={onOpen}
-          className="relative block aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-background outline outline-1 -outline-offset-1 outline-black/10"
-          aria-label={`Open ${p.title}`}
-        >
-          {p.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={p.image}
-              alt={p.title}
-              className={`h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.03] ${soldOut ? "grayscale opacity-60" : ""}`}
-            />
-          ) : (
-            <span className="flex h-full items-center justify-center font-display text-7xl text-ink/20">
-              {p.title.charAt(0)}
-            </span>
-          )}
-          <span
-            className="sticker absolute bottom-2 right-2 rounded-lg bg-accent px-2.5 py-0.5 font-display text-xl tabular-nums"
-          >
+      <button
+        onClick={onOpen}
+        className={`relative block w-full overflow-hidden rounded-[6px] bg-surface ${featured ? "aspect-[4/3] sm:aspect-[5/4]" : "aspect-[4/3]"}`}
+        aria-label={`Open ${p.title}`}
+      >
+        {p.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.image} alt={p.title} className={`h-full w-full object-cover ${soldOut ? "opacity-50 grayscale" : ""}`} />
+        ) : (
+          <span className="flex h-full items-center justify-center font-display text-7xl text-muted">{p.title.charAt(0)}</span>
+        )}
+        {!featured && (
+          <span className="tag absolute bottom-3 right-3 font-display text-2xl" style={{ "--tag-hole": "var(--surface)" } as React.CSSProperties}>
             {usd(p.price)}
           </span>
-        </button>
-        {(isNew || soldOut || p.stock <= 2) && (
-          <span
-            className={`sticker absolute left-1 top-1 rounded-full px-2.5 py-0.5 eyebrow leading-tight ${
-              soldOut ? "bg-paper text-muted" : isNew ? "bg-accent" : "bg-tint-rose"
-            }`}
-          >
-            {soldOut ? "all gone" : isNew ? "new in!" : `only ${p.stock} left`}
-          </span>
         )}
-        <div className="px-1 pb-1 pt-3">
-          <button onClick={onOpen} className="block w-full min-w-0 text-left">
-            <div className="line-clamp-2 font-display text-xl leading-tight">{p.title}</div>
-            <div className="mt-0.5 line-clamp-1 text-sm text-muted">{p.tagline}</div>
-            <div className="mt-1 text-xs text-muted">by {maker(p)}</div>
+      </button>
+      <div className={`flex flex-1 flex-col pt-3 ${featured ? "sm:pt-0" : ""}`}>
+        {note && <div className={`mb-1 text-xs ${soldOut ? "text-muted" : "text-brand"}`}>{note}</div>}
+        <button onClick={onOpen} className="min-w-0 text-left">
+          <h3 className={`font-display leading-[0.95] ${featured ? "text-[2.75rem]" : "text-[1.75rem]"}`}>{p.title}</h3>
+        </button>
+        <p className={`mt-1.5 text-sm text-muted ${featured ? "line-clamp-4 max-w-sm" : "line-clamp-1"}`}>
+          {featured ? p.description || p.tagline : p.tagline}
+        </p>
+        <p className="mt-1 text-xs text-muted">Made by {maker(p)}</p>
+        {featured && <span className="tag mt-5 self-start font-display text-4xl">{usd(p.price)}</span>}
+        <div className="mt-4 flex items-center gap-4">
+          <button
+            onClick={onAdd}
+            disabled={soldOut}
+            className="btn-ink whitespace-nowrap rounded-full px-4 py-2 text-sm disabled:opacity-30"
+          >
+            {inCart ? "Add another" : "Add to cart"}
           </button>
-          <div className="mt-3 flex gap-2">
-            <button
-              onClick={onAdd}
-              disabled={soldOut}
-              className="btn-ink flex-1 whitespace-nowrap rounded-full px-3 py-2 text-sm disabled:opacity-30"
-            >
-              {inCart ? "Add another" : "Add to cart"}
-            </button>
-            <button
-              onClick={onOffer}
-              disabled={soldOut}
-              className="btn-line whitespace-nowrap rounded-full px-3 py-2 text-sm disabled:opacity-30"
-            >
-              Offer
-            </button>
-          </div>
+          <button
+            onClick={onOffer}
+            disabled={soldOut}
+            className="whitespace-nowrap text-sm text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-brand disabled:opacity-30"
+          >
+            Make an offer
+          </button>
         </div>
-    </SpotlightCard>
+      </div>
+    </article>
   );
 }
 

@@ -77,7 +77,6 @@ export default function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="eyebrow text-brand">everything you&apos;ve picked up</div>
       <h1 className="font-display text-5xl leading-none sm:text-6xl">Your orders</h1>
       <p className="mt-3 max-w-lg text-muted">
         Orders you pay for in this browser show up here. Bought on another device? Type its order number from the
