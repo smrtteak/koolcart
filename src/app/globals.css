@@ -395,6 +395,60 @@ p {
     transform: scale(1);
   }
 }
+/* Mira's hands: a wave hello, a quick head scratch while thinking, arms up for a deal, and twinkling sparkles. */
+@keyframes waveArm {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@keyframes scratch {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(2px, -2.5px);
+  }
+}
+@keyframes cheer {
+  from {
+    transform: translateY(26px) rotate(8deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+/* Mira's hello: a small speech bubble that pops up beside her, then fades away. */
+@keyframes helloBubble {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  12%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
 @keyframes wiggle {
   0% {
     transform: scale(0.6);

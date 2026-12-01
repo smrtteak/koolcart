@@ -366,6 +366,7 @@ export default function Storefront() {
           subtitle="The shop's AI shopkeeper. Offers welcome."
           intro={`Hi, I'm ${SHOPKEEPER}, the shop's AI shopkeeper. I know everything on these shelves. Looking for something? And if a price feels steep, make me an offer.`}
           suggestions={["What's popular?", "Anything under $10?", "Can I make an offer?"]}
+          hello={`Hi! I'm ${SHOPKEEPER}.`}
           busyLabel={(t) =>
             /\d/.test(t) && OFFER_WORDS.test(t) ? `${SHOPKEEPER} is thinking over your offer` : `${SHOPKEEPER} is typing`
           }
@@ -536,6 +537,11 @@ function Hero({ featured, onAsk, onOpen }: { featured?: Product; onAsk: (t: stri
 /** On phones the chat sits below the shelf; this keeps Mira one tap away until the chat itself is on screen. */
 function MiraButton({ chatBox }: { chatBox: React.RefObject<HTMLDivElement | null> }) {
   const [chatVisible, setChatVisible] = useState(false);
+  const [waving, setWaving] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setWaving(false), 3000);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     const el = chatBox.current;
     if (!el) return;
@@ -551,7 +557,7 @@ function MiraButton({ chatBox }: { chatBox: React.RefObject<HTMLDivElement | nul
         chatVisible ? "pointer-events-none translate-y-3 opacity-0" : "opacity-100"
       }`}
     >
-      <Mira size={34} />
+      <Mira size={34} mood={waving ? "wave" : "idle"} />
       Ask {SHOPKEEPER}
     </button>
   );

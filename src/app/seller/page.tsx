@@ -215,6 +215,7 @@ function Studio({
           ref={chat}
           className="h-[600px] lg:h-[calc(100vh-8.5rem)]"
           title="Shop helper"
+          hello="Hi! Got something to sell?"
           subtitle="Lists things, sorts prices, handles refunds"
           intro={
             `Hi ${name}! Got something to sell? Tell me about it in your own words. Snap a photo if you can, and I'll write it up, suggest a price and put it on the shelf with your name on it.`

@@ -122,6 +122,7 @@ export function Chat({
   suggestions,
   allowImages,
   busyLabel = () => "typing…",
+  hello = "Hi there!",
   send,
   ref,
   className = "",
@@ -133,6 +134,8 @@ export function Chat({
   allowImages?: boolean;
   /** What to show while waiting for a reply, given the message just sent. */
   busyLabel?: (sent: string) => string;
+  /** What the shopkeeper says in a little bubble when the chat first appears. */
+  hello?: string;
   /** Called with the full history; returns the assistant reply, its steps, optional UI extras and a mood. */
   send: (history: Turn[]) => Promise<{ text: string; steps?: Step[]; extra?: ReactNode; mood?: Mood }>;
   ref?: Ref<ChatHandle>;
@@ -142,6 +145,33 @@ export function Chat({
   const [input, setInput] = useState("");
   const [image, setImage] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // A wave and a hello bubble when the chat first appears, then a reaction (cheer, chin-scratch...) for a few
+  // seconds after each reply before settling back.
+  const [greeting, setGreeting] = useState<"waiting" | "on" | "done">("waiting");
+  const [reaction, setReaction] = useState<Mood>();
+  const box = useRef<HTMLElement>(null);
+  // The hello waits until the chat is actually on screen, so it isn't missed below the fold.
+  useEffect(() => {
+    if (greeting !== "waiting" || !box.current) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) setGreeting("on");
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [greeting]);
+  useEffect(() => {
+    if (greeting !== "on") return;
+    const t = setTimeout(() => setGreeting("done"), 3400);
+    return () => clearTimeout(t);
+  }, [greeting]);
+  useEffect(() => {
+    if (!reaction) return;
+    const t = setTimeout(() => setReaction(undefined), 4500);
+    return () => clearTimeout(t);
+  }, [reaction]);
   const scroller = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -159,8 +189,10 @@ export function Chat({
     try {
       const reply = await send(next);
       setTurns([...next, { role: "assistant", text: reply.text, steps: reply.steps, extra: reply.extra, mood: reply.mood }]);
+      setReaction(reply.mood && reply.mood !== "idle" ? reply.mood : undefined);
     } catch (e) {
       setTurns([...next, { role: "assistant", text: `⚠️ ${(e as Error).message}`, mood: "sorry" }]);
+      setReaction("sorry");
     } finally {
       setBusy(false);
     }
@@ -170,12 +202,22 @@ export function Chat({
   useImperativeHandle(ref, () => ({ send: (text, photo) => submit(text, photo ?? image) }));
 
   const lastSent = [...turns].reverse().find((t) => t.role === "user")?.text ?? "";
-  const mood: Mood = busy ? "thinking" : ([...turns].reverse().find((t) => t.role === "assistant")?.mood ?? "idle");
+  const mood: Mood = busy ? "thinking" : (reaction ?? (greeting === "on" ? "wave" : input.trim() ? "listening" : "idle"));
 
   return (
-    <section className={`card flex flex-col overflow-hidden ${className}`}>
+    <section ref={box} className={`card flex flex-col overflow-hidden ${className}`}>
       <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-        <Mira size={48} mood={mood} />
+        <span className="relative">
+          <Mira size={52} mood={mood} />
+          {greeting === "on" && (
+            <span
+              className="absolute left-[calc(100%+8px)] top-1/2 z-10 -translate-y-1/2 whitespace-nowrap border border-line-strong bg-paper px-2.5 py-1 text-xs text-ink shadow-[0_6px_16px_-10px_rgb(0_0_0/0.4)] animate-[helloBubble_3.4s_ease-out_both]"
+              role="status"
+            >
+              {hello}
+            </span>
+          )}
+        </span>
         <div className="min-w-0">
           <div className="font-display text-2xl leading-none">{title}</div>
           {subtitle && <div className="mt-1 truncate text-xs text-muted">{subtitle}</div>}
