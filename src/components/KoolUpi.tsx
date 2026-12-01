@@ -26,8 +26,8 @@ export function KoolUpiCheckout({
 
   if (paid) {
     return (
-      <div className="flex items-center gap-2 rounded-2xl border-[2.5px] border-ink bg-tint-green px-3 py-2.5 text-sm font-semibold">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ok text-[11px] text-white">✓</span>
+      <div className="flex items-center gap-2 rounded-2xl border border-line bg-tint-green px-3 py-2.5 text-sm font-semibold">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ok text-[11px] text-paper">✓</span>
         Paid {usd(paid.total)} with KoolUPI{paid.payment?.utr ? ` · UTR ${paid.payment.utr}` : ""}
       </div>
     );
@@ -38,7 +38,7 @@ export function KoolUpiCheckout({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-ink flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm uppercase tracking-wide"
+        className="btn-ink flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm"
       >
         <UpiMark />
         Pay {usd(amount)} with KoolUPI
@@ -129,14 +129,14 @@ function PaySheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-[fadeIn_.15s_ease-out] items-end justify-center bg-ink/50 sm:items-center"
+      className="fixed inset-0 z-50 flex animate-[fadeIn_.15s_ease-out] items-end justify-center bg-black/55 backdrop-blur-[2px] sm:items-center"
       onClick={() => stage === "pin" && onClose()}
     >
       <div
-        className="w-full max-w-sm animate-[rise_.25s_ease-out] overflow-hidden rounded-t-[28px] border-[2.5px] border-ink bg-paper shadow-[7px_7px_0_#111] sm:rounded-[28px]"
+        className="w-full max-w-sm animate-[rise_.25s_ease-out] overflow-hidden rounded-t-[28px] border border-line bg-paper sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b-[2.5px] border-ink bg-tint-blue px-5 py-3">
+        <div className="flex items-center justify-between border-b border-line bg-tint-blue px-5 py-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <UpiMark /> KoolUPI
           </div>
@@ -149,14 +149,14 @@ function PaySheet({
 
         {stage === "done" && result ? (
           <div className="px-6 py-10 text-center">
-            <div className="mx-auto flex h-16 w-16 animate-[rise_.3s_ease-out] items-center justify-center rounded-full border-[2.5px] border-ink bg-tint-green text-3xl shadow-[3px_3px_0_#111]">
+            <div className="mx-auto flex h-16 w-16 animate-[rise_.3s_ease-out] items-center justify-center rounded-full border border-line bg-tint-green text-3xl">
               ✓
             </div>
             <div className="mt-4 font-display text-3xl">Payment successful</div>
             <div className="mt-1 text-sm text-muted">
               {usd(result.total)} paid to Koolcart
             </div>
-            <div className="mx-auto mt-5 w-fit rounded-xl border-2 border-ink px-4 py-2 text-left font-mono text-[11px] text-muted">
+            <div className="mx-auto mt-5 w-fit rounded-xl border border-line px-4 py-2 text-left font-mono text-[11px] text-muted">
               <div>UTR · {result.payment?.utr}</div>
               <div>Order · {result.id}</div>
               <div>From · {result.payment?.upiId}</div>
@@ -178,7 +178,7 @@ function PaySheet({
                     onKeyDown={(e) => e.key === "Enter" && setEditingId(false)}
                     autoFocus
                     aria-label="Your UPI ID"
-                    className="w-40 rounded-md border-2 border-ink bg-transparent px-2 py-0.5 text-center font-mono text-foreground outline-none"
+                    className="w-40 rounded-md border border-line bg-transparent px-2 py-0.5 text-center font-mono text-foreground outline-none"
                   />
                 ) : (
                   <button
@@ -198,8 +198,8 @@ function PaySheet({
               {[0, 1, 2, 3].map((i) => (
                 <span
                   key={i}
-                  className={`h-4 w-4 rounded-full border-2 border-ink transition ${
-                    i < pin.length ? "scale-110 bg-ink" : ""
+                  className={`h-3.5 w-3.5 rounded-full border border-line-strong transition-[background-color,scale] ${
+                    i < pin.length ? "scale-110 border-ink bg-ink" : ""
                   } ${stage === "processing" ? "animate-pulse bg-accent" : ""}`}
                 />
               ))}
@@ -251,8 +251,8 @@ function Key({
       onClick={onClick}
       disabled={disabled}
       aria-label={aria ?? label}
-      className={`h-12 rounded-2xl border-2 border-ink text-lg font-bold shadow-[2px_2px_0_#111] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-35 ${
-        strong ? "bg-accent" : "bg-white hover:bg-tint-blue"
+      className={`h-12 rounded-2xl border border-line text-lg font-bold transition disabled:opacity-35 ${
+        strong ? "bg-accent" : "bg-paper hover:bg-surface-strong"
       }`}
     >
       {label}

@@ -6,6 +6,9 @@ import { useCart } from "@/components/Cart";
 import { Chat, postJSON, useLive, wire, type ChatHandle, type Step, type Turn } from "@/components/Chat";
 import { Checkout } from "@/components/Checkout";
 import { celebrate } from "@/components/celebrate";
+import BlurText from "@/components/bits/BlurText";
+import SpotlightCard from "@/components/bits/SpotlightCard";
+import { useTheme } from "@/components/ThemeToggle";
 
 type Product = {
   id: string;
@@ -30,8 +33,6 @@ const usd = (n: number) => `$${n.toFixed(2)}`;
 // Starter-catalog items have no seller name; they belong to the house shop.
 const maker = (p: { sellerName?: string }) => p.sellerName ?? "Koolcart";
 // Small, stable per-item rotation so stickers look placed by hand.
-const tiltOf = (id: string) => ((id.charCodeAt(0) + id.charCodeAt(id.length - 1)) % 7) - 3;
-
 function ago(iso: string, now: number) {
   const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
   if (s < 60) return "just now";
@@ -49,6 +50,8 @@ export default function Storefront() {
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState<"new" | "low" | "high">("new");
   const [makerFilter, setMakerFilter] = useState("All makers");
+  const [query, setQuery] = useState("");
+  const searchBox = useRef<HTMLInputElement>(null);
   const [offerFor, setOfferFor] = useState<Product | null>(null);
   const chat = useRef<ChatHandle>(null);
   const chatBox = useRef<HTMLDivElement>(null);
@@ -62,13 +65,30 @@ export default function Storefront() {
   const makers = useMemo(() => [...new Set(listings.map(maker))].sort((a, b) => a.localeCompare(b)), [listings]);
 
   const visible = useMemo(() => {
+    // Every word typed must appear somewhere in the product: its name, blurb, category, tags or maker.
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const filtered = listings.filter(
-      (l) => (category === "All" || l.category === category) && (makerFilter === "All makers" || maker(l) === makerFilter),
+      (l) =>
+        (category === "All" || l.category === category) &&
+        (makerFilter === "All makers" || maker(l) === makerFilter) &&
+        (!words.length || words.every((w) => haystack(l).includes(w))),
     );
     return filtered.sort((a, b) =>
       sort === "low" ? a.price - b.price : sort === "high" ? b.price - a.price : b.createdAt.localeCompare(a.createdAt),
     );
-  }, [listings, category, sort, makerFilter]);
+  }, [listings, category, sort, makerFilter, query]);
+
+  // "/" jumps to the search box from anywhere on the page, unless you're already typing somewhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key !== "/" || t.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      searchBox.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const ask = (text: string) => {
     chat.current?.send(text);
@@ -144,10 +164,20 @@ export default function Storefront() {
         <Ticker sales={shop?.recent ?? []} now={now} />
 
         {listings.length > 0 && (
+          <SearchBar
+            inputRef={searchBox}
+            value={query}
+            onChange={setQuery}
+            count={visible.length}
+            total={listings.length}
+          />
+        )}
+
+        {listings.length > 0 && (
           <div className="flex flex-wrap items-end gap-3">
-            <h2 className="mr-auto font-display text-4xl uppercase leading-none">
+            <h2 className="mr-auto font-display text-4xl leading-none">
               On the shelf{" "}
-              <span className="font-hand text-2xl normal-case text-muted">
+              <span className="eyebrow normal-case text-muted">
                 ({listings.length} things from {makers.length} {makers.length === 1 ? "maker" : "makers"})
               </span>
             </h2>
@@ -156,8 +186,8 @@ export default function Storefront() {
                 <button
                   key={c}
                   onClick={() => setCategory(c)}
-                  className={`shrink-0 rounded-full border-2 border-ink px-3.5 py-1 text-sm font-bold transition ${
-                    category === c ? "bg-ink text-white" : "bg-white hover:bg-tint-amber"
+                  className={`shrink-0 rounded-full border border-line px-3.5 py-1 text-sm font-bold transition ${
+                    category === c ? "bg-ink text-paper" : "bg-paper hover:bg-surface-strong"
                   }`}
                 >
                   {c}
@@ -169,7 +199,7 @@ export default function Storefront() {
                 value={makerFilter}
                 onChange={(e) => setMakerFilter(e.target.value)}
                 aria-label="Filter by maker"
-                className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold outline-none"
+                className="rounded-full border border-line bg-paper px-3 py-1 text-sm font-semibold outline-none"
               >
                 <option>All makers</option>
                 {makers.map((m) => (
@@ -180,7 +210,7 @@ export default function Storefront() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as typeof sort)}
-              className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold outline-none"
+              className="rounded-full border border-line bg-paper px-3 py-1 text-sm font-semibold outline-none"
             >
               <option value="new">Newest first</option>
               <option value="low">Cheapest first</option>
@@ -199,6 +229,32 @@ export default function Storefront() {
               </Link>{" "}
               and tell the helper what you&apos;ve got.
             </p>
+          </div>
+        )}
+
+        {listings.length > 0 && visible.length === 0 && (
+          <div className="card rounded-[24px] p-10 text-center">
+            <div className="font-display text-3xl">Nothing matches{query.trim() && ` “${query.trim()}”`}.</div>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
+              Try fewer words or another category, or ask the shopkeeper. They know what&apos;s in the back.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {query.trim() && (
+                <button onClick={() => ask(`Do you have anything like "${query.trim()}"?`)} className="btn-ink rounded-full px-5 py-2.5 text-sm">
+                  Ask the shopkeeper
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setQuery("");
+                  setCategory("All");
+                  setMakerFilter("All makers");
+                }}
+                className="btn-line rounded-full px-5 py-2.5 text-sm"
+              >
+                Clear filters
+              </button>
+            </div>
           </div>
         )}
 
@@ -254,6 +310,61 @@ export default function Storefront() {
   );
 }
 
+const haystack = (l: Product) =>
+  [l.title, l.tagline, l.description, l.category, maker(l), ...l.tags].join(" ").toLowerCase();
+
+function SearchBar({
+  inputRef,
+  value,
+  onChange,
+  count,
+  total,
+}: {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  value: string;
+  onChange: (v: string) => void;
+  count: number;
+  total: number;
+}) {
+  return (
+    <div className="search-bar flex items-center gap-3 rounded-full px-5 py-3">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0 text-muted" aria-hidden>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        ref={inputRef}
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && onChange("")}
+        placeholder="Search the shelf: socks, candles, under a maker's name…"
+        aria-label="Search products"
+        className="min-w-0 flex-1 bg-transparent text-[15px] outline-none focus-visible:outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+      />
+      {value ? (
+        <>
+          <span className="shrink-0 text-xs tabular-nums text-muted">
+            {count} of {total}
+          </span>
+          <button
+            onClick={() => {
+              onChange("");
+              inputRef.current?.focus();
+            }}
+            aria-label="Clear search"
+            className="-m-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:text-ink"
+          >
+            ✕
+          </button>
+        </>
+      ) : (
+        <kbd className="hidden shrink-0 rounded-md border border-line px-1.5 py-0.5 font-mono text-xs text-muted sm:block">/</kbd>
+      )}
+    </div>
+  );
+}
+
 function Hero({ shopName, onAsk }: { shopName?: string; onAsk: (t: string) => void }) {
   const [q, setQ] = useState("");
   const [hint, setHint] = useState(0);
@@ -262,20 +373,26 @@ function Hero({ shopName, onAsk }: { shopName?: string; onAsk: (t: string) => vo
     return () => clearInterval(t);
   }, []);
   return (
-    <section className="card relative animate-[rise_.5s_ease-out_both] overflow-hidden rounded-[28px] bg-tint-blue px-6 py-10 shadow-[7px_7px_0_#111] sm:px-10 sm:py-12">
-      <span className="sticker absolute right-5 top-5 hidden rotate-6 rounded-full bg-tint-rose px-3 py-1 font-hand text-xl sm:block">
+    <section className="hero card relative overflow-hidden rounded-[28px] px-6 py-10 sm:px-10 sm:py-12">
+      <span className="hero-pill absolute right-5 top-5 hidden animate-[fadeIn_.6s_.9s_both] rounded-full border px-3 py-1 text-xs sm:block">
         offers welcome!
       </span>
-      <div className="font-hand text-2xl">{shopName ? `Welcome to ${shopName}` : "Welcome in"}</div>
+      <div className="eyebrow animate-[fadeIn_.5s_both]">{shopName ? `Welcome to ${shopName}` : "Welcome in"}</div>
       <h1 className="mt-1 max-w-2xl font-display text-[clamp(2.6rem,6.5vw,5rem)] leading-[.95] tracking-tight">
-        Little things, <span className="scribble">picked</span> with care.
+        <BlurText
+          text="Little things, picked with care."
+          trigger="load"
+          animateBy="words"
+          delay={90}
+          wordClassName={(w) => (w === 2 ? "hero-word" : "")}
+        />
       </h1>
-      <p className="mt-4 max-w-lg text-[15px] font-medium leading-relaxed">
+      <p className="hero-sub mt-4 max-w-lg animate-[fadeIn_.6s_.5s_both] text-[15px] leading-relaxed">
         Have a look around. If you&apos;re not sure what you want, ask the shopkeeper. And if a price
         feels a bit high, go ahead and make an offer. We don&apos;t mind.
       </p>
       <form
-        className="mt-7 flex max-w-xl items-center gap-2 rounded-full border-[2.5px] border-ink bg-white p-1.5 pl-5 shadow-[4px_4px_0_#111]"
+        className="mt-7 flex max-w-xl animate-[fadeIn_.6s_.7s_both] items-center gap-2 rounded-full border border-line bg-paper p-1.5 pl-5 text-ink"
         onSubmit={(e) => {
           e.preventDefault();
           if (q.trim()) onAsk(q.trim());
@@ -286,9 +403,9 @@ function Hero({ shopName, onAsk }: { shopName?: string; onAsk: (t: string) => vo
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={`I'm looking for ${PROMPTS[hint]}…`}
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm font-medium outline-none placeholder:text-muted"
+          className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none focus-visible:outline-none placeholder:text-muted"
         />
-        <button className="btn-ink shrink-0 rounded-full px-5 py-2 text-sm uppercase">
+        <button className="btn-ink shrink-0 rounded-full px-5 py-2 text-sm">
           Ask
         </button>
       </form>
@@ -304,11 +421,11 @@ function Ticker({ sales, now }: { sales: Sale[]; now: number }) {
     : ["Free returns for 30 days", "Pay in seconds with KoolUPI", "Make an offer on anything", "New things added every week"];
   const loop = [...items, ...items];
   return (
-    <div className="-rotate-1 overflow-hidden rounded-xl border-[2.5px] border-ink bg-ink py-2.5 shadow-[4px_4px_0_#111]">
-      <div className="flex w-max animate-[marquee_45s_linear_infinite] gap-10 pl-10 text-sm font-bold uppercase tracking-wide text-accent">
+    <div className="overflow-hidden border-y border-line py-3 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+      <div className="flex w-max animate-[marquee_50s_linear_infinite] gap-10 pl-10 text-sm text-muted hover:[animation-play-state:paused]">
         {loop.map((t, i) => (
           <span key={i} className="flex items-center gap-3 whitespace-nowrap">
-            <span className="text-white">✦</span>
+            <span className="h-1 w-1 rounded-full bg-brand" />
             {t}
           </span>
         ))}
@@ -333,12 +450,18 @@ function ProductCard({
   onOffer: () => void;
 }) {
   const soldOut = p.stock === 0;
+  const theme = useTheme();
   return (
-    <div>
-      <div className="card press group relative rounded-[22px] bg-paper p-3">
+    <SpotlightCard
+      theme={theme}
+      spotlightColor={theme === "dark" ? "#ffffff" : "#2b50ff"}
+      intensity={theme === "dark" ? 0.5 : 0.9}
+      className="card press group relative animate-[pop_.4s_cubic-bezier(0.2,0,0,1)_both] rounded-[22px] p-3"
+      style={{ "--spotlight-card-surface": "var(--paper)", "--spotlight-card-shadow": "var(--card-shadow)" } as React.CSSProperties}
+    >
         <button
           onClick={onOpen}
-          className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] border-2 border-ink bg-background"
+          className="relative block aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-background outline outline-1 -outline-offset-1 outline-black/10"
           aria-label={`Open ${p.title}`}
         >
           {p.image ? (
@@ -346,7 +469,7 @@ function ProductCard({
             <img
               src={p.image}
               alt={p.title}
-              className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] ${soldOut ? "grayscale opacity-60" : ""}`}
+              className={`h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.03] ${soldOut ? "grayscale opacity-60" : ""}`}
             />
           ) : (
             <span className="flex h-full items-center justify-center font-display text-7xl text-ink/20">
@@ -355,17 +478,15 @@ function ProductCard({
           )}
           <span
             className="sticker absolute bottom-2 right-2 rounded-lg bg-accent px-2.5 py-0.5 font-display text-xl tabular-nums"
-            style={{ transform: `rotate(${4 - tiltOf(p.id)}deg)` }}
           >
             {usd(p.price)}
           </span>
         </button>
         {(isNew || soldOut || p.stock <= 2) && (
           <span
-            className={`sticker absolute left-1 top-1 rounded-full px-2.5 py-0.5 font-hand text-lg leading-tight ${
+            className={`sticker absolute left-1 top-1 rounded-full px-2.5 py-0.5 eyebrow leading-tight ${
               soldOut ? "bg-paper text-muted" : isNew ? "bg-accent" : "bg-tint-rose"
             }`}
-            style={{ transform: `rotate(${tiltOf(p.id) - 4}deg)` }}
           >
             {soldOut ? "all gone" : isNew ? "new in!" : `only ${p.stock} left`}
           </span>
@@ -374,7 +495,7 @@ function ProductCard({
           <button onClick={onOpen} className="block w-full min-w-0 text-left">
             <div className="line-clamp-2 font-display text-xl leading-tight">{p.title}</div>
             <div className="mt-0.5 line-clamp-1 text-sm text-muted">{p.tagline}</div>
-            <div className="mt-0.5 text-xs font-bold uppercase tracking-wide text-brand">by {maker(p)}</div>
+            <div className="mt-1 text-xs text-muted">by {maker(p)}</div>
           </button>
           <div className="mt-3 flex gap-2">
             <button
@@ -393,8 +514,7 @@ function ProductCard({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </SpotlightCard>
   );
 }
 
@@ -412,7 +532,7 @@ function OfferDialog({ p, onClose, onSend }: { p: Product; onClose: () => void; 
         <div className="flex items-center gap-3">
           <Thumb src={p.image} title={p.title} size={52} />
           <div>
-            <div className="font-hand text-xl text-brand">make an offer on</div>
+            <div className="eyebrow text-brand">make an offer on</div>
             <div className="font-display text-2xl leading-tight">{p.title}</div>
           </div>
         </div>
@@ -420,11 +540,11 @@ function OfferDialog({ p, onClose, onSend }: { p: Product; onClose: () => void; 
           <div className="font-display text-7xl tabular-nums">{usd(price)}</div>
           <div className="mt-1 text-sm text-muted">
             {pct > 0 ? `${pct}% off the ${usd(p.price)} tag` : "full price"} ·{" "}
-            <span className="font-hand text-lg text-ink">{mood}</span>
+            <span className="eyebrow text-ink">{mood}</span>
           </div>
         </div>
         <div className="relative">
-          <div className="h-2.5 rounded-full border-2 border-ink bg-background">
+          <div className="h-2.5 rounded-full border border-line bg-background">
             <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${fill}%` }} />
           </div>
           <input
@@ -465,10 +585,10 @@ function HaggleMeter({ p, step }: { p: Product; step: Step }) {
   const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - lo) / (p.price - lo)) * 100))}%`;
   const accepted = v.verdict === "accept";
   return (
-    <div className="rounded-2xl border-2 border-dashed border-ink bg-white p-4">
+    <div className="rounded-2xl border border-dashed border-line-strong bg-paper p-4">
       <div className="mb-6 flex items-center justify-between">
         <span className="text-xs text-muted">{p.title}</span>
-        <span className="font-hand text-xl">
+        <span className="eyebrow">
           {accepted
             ? "deal! 🤝"
             : v.final
@@ -495,7 +615,7 @@ function HaggleMeter({ p, step }: { p: Product; step: Step }) {
 function Marker({ at, label, tone, top }: { at: string; label: string; tone: string; top?: boolean }) {
   return (
     <div className="absolute -translate-x-1/2" style={{ left: at, top: -6 }}>
-      <div className={`h-4 w-4 rounded-full border-2 border-ink ${tone}`} />
+      <div className={`h-4 w-4 rounded-full border border-line ${tone}`} />
       <div className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] text-ink ${top ? "-top-5" : "top-5"}`}>
         {label}
       </div>
@@ -508,7 +628,6 @@ function MiniProduct({ p, onOpen }: { p: Product; onOpen: () => void }) {
     <button
       onClick={onOpen}
       className="card press w-32 shrink-0 rounded-2xl p-1.5 text-left"
-      style={{ transform: `rotate(${tiltOf(p.id) / 2}deg)` }}
     >
       <span className="block aspect-square overflow-hidden rounded-xl bg-background">
         {p.image ? (
@@ -594,7 +713,7 @@ function ProductModal({
           )}
         </div>
         <div className="flex flex-col gap-4 p-7">
-          <div className="font-hand text-xl text-brand">
+          <div className="eyebrow text-brand">
             {p.category.toLowerCase()} · from {maker(p)}&apos;s shelf
           </div>
           <h2 className="-mt-3 font-display text-4xl leading-[1.05]">{p.title}</h2>
@@ -608,7 +727,7 @@ function ProductModal({
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">{p.description}</p>
           <div className="flex flex-wrap gap-1.5">
             {p.tags.map((t) => (
-              <span key={t} className="rounded-full border-2 border-ink px-2.5 py-0.5 text-xs text-muted">
+              <span key={t} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
                 {t}
               </span>
             ))}
@@ -657,7 +776,7 @@ function ProductModal({
 function Thumb({ src, title, size }: { src?: string; title: string; size: number }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-ink bg-background font-display text-2xl text-ink/30"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-background font-display text-2xl text-ink/30"
       style={{ width: size, height: size }}
     >
       {src ? (
@@ -678,7 +797,7 @@ function Modal({ children, onClose, narrow }: { children: React.ReactNode; onClo
   }, [onClose]);
   return (
     <div
-      className="fixed inset-0 z-40 flex animate-[fadeIn_.15s_ease-out_both] items-end justify-center bg-ink/40 sm:items-center sm:p-6"
+      className="fixed inset-0 z-40 flex animate-[fadeIn_.15s_ease-out_both] items-end justify-center bg-black/55 backdrop-blur-[2px] sm:items-center sm:p-6"
       onClick={onClose}
     >
       <div

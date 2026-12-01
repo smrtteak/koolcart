@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Chat, postJSON, useLive, wire, type ChatHandle, type Step, type Turn } from "@/components/Chat";
 import { usePayPalConfig } from "@/components/PayPalCheckout";
+import RollingNumber from "@/components/bits/CountUp";
 
 type Listing = {
   id: string;
@@ -225,7 +226,7 @@ function Studio({
       <div className="min-w-0 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="font-hand text-2xl text-brand">
+            <div className="eyebrow text-brand">
               the back room ·{" "}
               <button onClick={onChangeName} className="underline decoration-dotted underline-offset-4 hover:text-ink">
                 not {name}?
@@ -240,7 +241,7 @@ function Studio({
 
         {demoResetHours && (
           <div className="card-soft -rotate-[0.4deg] rounded-2xl bg-tint-amber px-4 py-3 text-sm">
-            <span className="font-hand text-xl">psst, this is a demo shop.</span>{" "}
+            <span className="eyebrow">psst, this is a demo shop.</span>{" "}
             <span className="text-muted">
               Go ahead and list, edit or refund things. Everything resets to the starter shelf every{" "}
               {demoResetHours === 1 ? "hour" : `${demoResetHours} hours`}, and all payments are demo payments (no real money).
@@ -256,7 +257,7 @@ function Studio({
             value={
               <>
                 <CountUp value={haggled} />
-                <span className="ml-1 font-hand text-xl text-muted">of {paid.length}</span>
+                <span className="ml-1 eyebrow text-muted">of {paid.length}</span>
               </>
             }
             color="bg-tint-blue"
@@ -287,7 +288,7 @@ function Studio({
             >
               {label}
               {t === "orders" && freshOrders.size > 0 && tab !== "orders" && (
-                <span className="sticker absolute -right-2 -top-2 rounded-full bg-accent px-1.5 font-hand text-sm">new!</span>
+                <span className="sticker absolute -right-2 -top-2 rounded-full bg-accent px-1.5 eyebrow">new!</span>
               )}
             </button>
           ))}
@@ -304,7 +305,7 @@ function Studio({
                 className="card animate-[rise_.4s_ease-out_both] rounded-[20px] p-3"
                 style={{ animationDelay: `${i * 50}ms` }}
               >
-                <div className="relative h-36 overflow-hidden rounded-[12px] border-2 border-ink bg-background">
+                <div className="relative h-36 overflow-hidden rounded-[12px] border border-line bg-background">
                   {l.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={l.image} alt="" className="h-full w-full object-cover" />
@@ -327,7 +328,7 @@ function Studio({
                     </div>
                     <div className="text-right">
                       <div className="font-display text-xl">{usd(l.price)}</div>
-                      <div className="font-hand text-base text-muted">won&apos;t go below {usd(l.floorPrice)}</div>
+                      <div className="eyebrow text-muted">won&apos;t go below {usd(l.floorPrice)}</div>
                     </div>
                   </div>
                   <div>
@@ -337,7 +338,7 @@ function Studio({
                         {HAGGLE.find((h) => h.style === (l.haggleStyle ?? "fair"))?.hint}
                       </span>
                     </div>
-                    <div className="flex rounded-full border-2 border-ink p-0.5" role="radiogroup" aria-label="Haggling style">
+                    <div className="flex rounded-full border border-line p-0.5" role="radiogroup" aria-label="Haggling style">
                       {HAGGLE.map((h) => {
                         const on = (l.haggleStyle ?? "fair") === h.style;
                         return (
@@ -413,7 +414,7 @@ function Studio({
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm">
                       {o.lines.map((l) => `${l.quantity} × ${l.title}`).join(", ")}
-                      {o.negotiated && <span className="ml-2 font-hand text-base text-brand">haggled</span>}
+                      {o.negotiated && <span className="ml-2 eyebrow text-brand">haggled</span>}
                     </div>
                     <div className="text-xs text-muted">
                       <span className="font-mono">{o.id}</span>
@@ -422,7 +423,7 @@ function Studio({
                       {o.refundedAmount ? ` · refunded ${usd(o.refundedAmount)}` : ""}
                     </div>
                   </div>
-                  <span className={`sticker rounded-full px-2.5 font-hand text-base ${color}`}>{label}</span>
+                  <span className={`sticker rounded-full px-2.5 eyebrow ${color}`}>{label}</span>
                   {refundable && (
                     <button
                       disabled={busyId === o.id}
@@ -453,7 +454,7 @@ function Studio({
                 <div key={r.id} className="card rounded-[20px] p-5">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="font-display text-2xl capitalize">{r.type}</span>
-                    <span className={`sticker rounded-full px-2.5 font-hand text-base ${color}`}>{label}</span>
+                    <span className={`sticker rounded-full px-2.5 eyebrow ${color}`}>{label}</span>
                     <span className="ml-auto font-mono text-xs text-muted">{r.id}</span>
                   </div>
                   <div className="mt-2 text-sm">
@@ -518,36 +519,16 @@ function useFreshIds(ids: string[] | undefined) {
   return fresh;
 }
 
-function useCountUp(target: number) {
-  const [value, setValue] = useState(target);
-  const from = useRef(target);
-  useEffect(() => {
-    const start = performance.now();
-    const begin = from.current;
-    let frame = 0;
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / 700);
-      setValue(begin + (target - begin) * (1 - (1 - t) ** 3));
-      if (t < 1) frame = requestAnimationFrame(step);
-      else from.current = target;
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [target]);
-  return value;
-}
-
 function CountUp({ value, money }: { value: number; money?: boolean }) {
-  const shown = useCountUp(value);
-  return <>{money ? usd(shown) : Math.round(shown)}</>;
+  return <RollingNumber to={value} mode="roll" trigger="load" duration={0.9} prefix={money ? "$" : ""} decimals={money ? 2 : 0} separator="," />;
 }
 
-/** A stat written on a slightly crooked sticky note. */
-function Note({ label, value, color, rotate }: { label: string; value: React.ReactNode; color: string; rotate: number }) {
+/** One headline number on the seller dashboard. */
+function Note({ label, value }: { label: string; value: React.ReactNode; color?: string; rotate?: number }) {
   return (
-    <div className={`card rounded-[14px] p-4 ${color}`} style={{ transform: `rotate(${rotate}deg)` }}>
-      <div className="font-hand text-lg leading-tight text-muted">{label}</div>
-      <div className="mt-1 font-display text-4xl tabular-nums leading-none">{value}</div>
+    <div className="card rounded-2xl p-4">
+      <div className="eyebrow leading-tight">{label}</div>
+      <div className="mt-2 font-display text-3xl tabular-nums leading-none">{value}</div>
     </div>
   );
 }
@@ -555,7 +536,7 @@ function Note({ label, value, color, rotate }: { label: string; value: React.Rea
 function ListingPreview({ l }: { l: Listing }) {
   return (
     <div className="card flex gap-3 rounded-2xl p-2.5">
-      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-ink bg-background font-display text-2xl text-ink/30">
+      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-background font-display text-2xl text-ink/30">
         {l.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={l.image} alt="" className="h-full w-full object-cover" />
@@ -573,7 +554,7 @@ function ListingPreview({ l }: { l: Listing }) {
           </span>
         </div>
       </div>
-      <Link href="/" className="self-center px-2 font-hand text-lg text-brand hover:underline">
+      <Link href="/" className="self-center px-2 eyebrow text-brand hover:underline">
         see it →
       </Link>
     </div>
@@ -594,7 +575,7 @@ function SmallButton({ label, onClick, disabled }: { label: string; onClick: () 
 
 function Empty({ title, text }: { title: string; text: string }) {
   return (
-    <div className="col-span-full rounded-[20px] border-2 border-dashed border-ink p-10 text-center">
+    <div className="col-span-full rounded-[20px] border border-dashed border-line-strong p-10 text-center">
       <div className="font-display text-3xl">{title}</div>
       <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{text}</p>
     </div>
@@ -621,7 +602,7 @@ function PasscodeGate({ name, onUnlock, onBack }: { name: string; onUnlock: (pas
   return (
     <div className="mx-auto max-w-md pt-10">
       <form onSubmit={submit} className="card rounded-[24px] p-8">
-        <div className="font-hand text-2xl text-brand">staff only, mostly</div>
+        <div className="eyebrow text-brand">staff only, mostly</div>
         <h1 className="font-display text-5xl leading-none">The back room</h1>
         <p className="mt-3 text-sm text-muted">
           &ldquo;{name}&rdquo; is the house account that runs the starter shelf, so it needs the seller passcode. Judges:
@@ -633,7 +614,7 @@ function PasscodeGate({ name, onUnlock, onBack }: { name: string; onUnlock: (pas
           onChange={(e) => setValue(e.target.value)}
           placeholder="Seller passcode"
           autoFocus
-          className="mt-6 w-full rounded-xl border-2 border-ink bg-white px-4 py-3 text-sm outline-none focus:bg-white"
+          className="mt-6 w-full rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
         />
         {error && <p className="mt-2 text-sm text-warn">{error}</p>}
         <button disabled={busy || !value} className="btn-ink mt-4 w-full rounded-full py-3 text-sm font-semibold disabled:opacity-40">
@@ -664,7 +645,7 @@ function NameGate({ onSave }: { onSave: (name: string) => void }) {
         }}
         className="card rounded-[24px] p-8"
       >
-        <div className="font-hand text-2xl text-brand">pull up a stool</div>
+        <div className="eyebrow text-brand">pull up a stool</div>
         <h1 className="font-display text-5xl leading-none">Who&apos;s selling?</h1>
         <p className="mt-3 text-sm text-muted">
           Koolcart is a shared market: anyone can sell here. Your name goes on everything you list, so shoppers know who
@@ -676,7 +657,7 @@ function NameGate({ onSave }: { onSave: (name: string) => void }) {
           placeholder="Your name or shop name"
           maxLength={40}
           autoFocus
-          className="mt-6 w-full rounded-xl border-2 border-ink bg-white px-4 py-3 text-sm outline-none focus:bg-white"
+          className="mt-6 w-full rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
         />
         <button disabled={!clean} className="btn-ink mt-4 w-full rounded-full py-3 text-sm font-semibold disabled:opacity-40">
           Start selling

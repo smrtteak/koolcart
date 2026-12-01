@@ -80,7 +80,7 @@ function Returns() {
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
       <div>
-        <div className="font-hand text-2xl text-brand">no fuss, promise</div>
+        <div className="eyebrow text-brand">no fuss, promise</div>
         <h1 className="font-display text-5xl leading-none sm:text-6xl">Returns &amp; exchanges</h1>
         <p className="mt-3 max-w-lg text-muted">
           Something not quite right? Tell us what happened and we&apos;ll sort it out. Your order number is on the
@@ -89,7 +89,7 @@ function Returns() {
 
         {done ? (
           <div className="card mt-8 rounded-[24px] p-8">
-            <div className="font-hand text-3xl">got it, thanks!</div>
+            <div className="eyebrow">got it, thanks!</div>
             <p className="mt-2 text-muted">
               Your {done.type} request <span className="font-mono text-ink">{done.id}</span> for order{" "}
               <span className="font-mono text-ink">{done.orderId}</span> is with the shop.{" "}
@@ -121,7 +121,7 @@ function Returns() {
                   value={orderId}
                   onChange={(e) => setOrderId(e.target.value)}
                   placeholder="e.g. KC-4A97BFDA2A"
-                  className="min-w-0 flex-1 rounded-xl border-2 border-ink bg-white px-4 py-2.5 font-mono text-sm outline-none focus:bg-white"
+                  className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-4 py-2.5 font-mono text-sm outline-none focus:bg-paper"
                   required
                 />
                 <button type="button" onClick={checkStatus} className="btn-line shrink-0 rounded-xl px-3 text-sm">
@@ -130,14 +130,14 @@ function Returns() {
               </div>
               {lookup && (
                 <div className="mt-3 space-y-2">
-                  {lookup.length === 0 && <p className="font-hand text-lg text-muted">no requests on this order yet</p>}
+                  {lookup.length === 0 && <p className="eyebrow text-muted">no requests on this order yet</p>}
                   {lookup.map((r) => (
                     <div key={r.id} className="flex items-center gap-2 text-sm">
                       <span className="font-mono">{r.id}</span>
                       <span className="text-muted">
                         {r.type} · {r.reason}
                       </span>
-                      <span className={`sticker ml-auto rounded-full px-2 font-hand text-base ${STATUS[r.status][1]}`}>
+                      <span className={`sticker ml-auto rounded-full px-2 eyebrow ${STATUS[r.status][1]}`}>
                         {STATUS[r.status][0]}
                       </span>
                     </div>
@@ -202,7 +202,7 @@ function Returns() {
                 rows={3}
                 maxLength={500}
                 placeholder={type === "exchange" ? "What would you like instead? (size, colour…)" : "A photo description, what went wrong…"}
-                className="w-full resize-none rounded-xl border-2 border-ink bg-white px-4 py-3 text-sm outline-none focus:bg-white"
+                className="w-full resize-none rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none focus:bg-paper"
               />
             </Field>
 
@@ -215,8 +215,8 @@ function Returns() {
       </div>
 
       <aside className="space-y-4 lg:pt-28">
-        <div className="card-soft -rotate-1 rounded-2xl bg-tint-amber p-5">
-          <div className="font-hand text-2xl">the short version</div>
+        <div className="card-soft rounded-2xl bg-tint-amber p-5">
+          <div className="eyebrow">the short version</div>
           <ul className="mt-2 space-y-2 text-sm text-muted">
             <li>✳ You have 30 days from the day you paid.</li>
             <li>✳ Refunds go back to the account you paid from as soon as they&apos;re approved.</li>
@@ -224,7 +224,7 @@ function Returns() {
             <li>✳ Damaged or wrong item? Return shipping is on us.</li>
           </ul>
         </div>
-        <div className="card-soft rotate-1 rounded-2xl p-5 text-sm text-muted">
+        <div className="card-soft rounded-2xl p-5 text-sm text-muted">
           Still stuck? Ask{" "}
           <Link href="/" className="text-ink underline underline-offset-4">
             the shopkeeper
@@ -250,9 +250,9 @@ function Field({
   return (
     <div>
       <div className="mb-3 flex items-center gap-3">
-        <span className="sticker flex h-7 w-7 items-center justify-center rounded-full bg-accent font-hand text-lg">{n}</span>
+        <span className="sticker flex h-7 w-7 items-center justify-center rounded-full bg-accent eyebrow">{n}</span>
         <span className="font-display text-2xl">{label}</span>
-        {optional && <span className="font-hand text-lg text-muted">optional</span>}
+        {optional && <span className="eyebrow text-muted">optional</span>}
       </div>
       {children}
     </div>

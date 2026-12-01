@@ -98,7 +98,7 @@ export function PayPalCheckout({
                   await capture(demoOrderId);
                   setBusy(false);
                 }}
-                className="h-9 flex-1 rounded-full bg-[#0070e0] text-sm font-medium text-white disabled:opacity-50"
+                className="h-9 flex-1 rounded-full bg-[#0070e0] text-sm font-medium text-paper disabled:opacity-50"
               >
                 Approve payment
               </button>
@@ -147,9 +147,12 @@ export function PayPalModeBadge() {
     return (
       <span
         title="Payments are simulated with KoolUPI: any 4-digit PIN works and nothing is charged"
-        className="flex items-center gap-2 whitespace-nowrap rounded-full bg-tint-blue px-3 py-1.5 text-xs font-medium text-brand"
+        className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-xs text-muted md:flex"
       >
-        <span className="h-2 w-2 rounded-full bg-brand" />
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-50" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
+        </span>
         <span className="hidden sm:inline">Demo payments · KoolUPI</span>
         <span className="sm:hidden">Demo</span>
       </span>
@@ -188,9 +191,9 @@ function TestCardHint({ card }: { card: { number: string; expiry: string } }) {
   };
   const spaced = card.number.replace(/(\d{4})(?=\d)/g, "$1 ");
   return (
-    <div className="mt-3 rounded-xl border-2 border-dashed border-ink p-3 text-xs">
+    <div className="mt-3 rounded-xl border border-dashed border-line-strong p-3 text-xs">
       <div className="mb-1.5 flex items-center gap-2">
-        <span className="font-hand text-base text-brand">no PayPal account?</span>
+        <span className="eyebrow text-brand">no PayPal account?</span>
         <span className="text-muted">It&apos;s a demo shop with fake money.</span>
       </div>
       <ol className="list-decimal space-y-1.5 pl-4 text-muted marker:text-brand">

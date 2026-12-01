@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { celebrate } from "./celebrate";
 import { Checkout } from "./Checkout";
+import RollingNumber from "./bits/CountUp";
 
 export type CartItem = {
   id: string;
@@ -101,7 +102,7 @@ export function CartButton() {
   return (
     <button
       onClick={() => setOpen(true)}
-      className="card press relative flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium"
+      className="btn-line relative flex h-10 items-center gap-2 rounded-full px-4 text-sm"
       aria-label={`Cart, ${count} items`}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -113,7 +114,7 @@ export function CartButton() {
       {count > 0 && (
         <span
           key={count}
-          className="absolute -right-2 -top-2 flex h-6 min-w-6 animate-[wiggle_.4s_ease-in-out] items-center justify-center rounded-full border-2 border-ink bg-accent px-1 text-xs font-bold"
+          className="absolute -right-2 -top-2 flex h-6 min-w-6 animate-[wiggle_.35s_cubic-bezier(0.2,0,0,1)] items-center justify-center rounded-full bg-accent px-1 text-xs font-semibold tabular-nums"
         >
           {count}
         </span>
@@ -135,7 +136,7 @@ function CartDrawer() {
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/30 animate-[fadeIn_.15s_ease-out]" onClick={() => setOpen(false)}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px] animate-[fadeIn_.15s_ease-out]" onClick={() => setOpen(false)}>
       <aside
         className="flex h-full w-full max-w-md animate-[slideIn_.25s_cubic-bezier(.2,.8,.2,1)] flex-col border-l border-line-strong bg-paper"
         onClick={(e) => e.stopPropagation()}
@@ -143,7 +144,7 @@ function CartDrawer() {
         <div className="flex items-center justify-between border-b border-line-strong px-5 py-4">
           <div>
             <div className="font-display text-3xl leading-none">Your cart</div>
-            <div className="font-hand text-lg text-muted">
+            <div className="eyebrow text-muted">
               {items.length ? "almost yours…" : paidOrder ? "all paid up!" : "nothing here yet"}
             </div>
           </div>
@@ -174,8 +175,8 @@ function CartDrawer() {
             </p>
           )}
           {items.map((i) => (
-            <div key={i.id} className="flex gap-3 rounded-2xl border-2 border-ink bg-white p-3">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-ink bg-paper font-display text-2xl text-muted">
+            <div key={i.id} className="flex gap-3 rounded-2xl border border-line bg-paper p-3">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-paper font-display text-2xl text-muted">
                 {i.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={i.image} alt="" className="h-full w-full object-cover" />
@@ -191,7 +192,7 @@ function CartDrawer() {
                     <>
                       {" "}
                       <s className="opacity-60">{usd(i.listPrice)}</s>{" "}
-                      <span className="font-hand text-base text-brand">haggled</span>
+                      <span className="eyebrow text-brand">haggled</span>
                     </>
                   )}
                 </div>
@@ -213,7 +214,9 @@ function CartDrawer() {
           <div className="space-y-3 border-t border-line-strong p-5">
             <div className="flex items-baseline justify-between">
               <span className="text-sm text-muted">Subtotal</span>
-              <span className="font-display text-4xl tabular-nums">{usd(subtotal)}</span>
+              <span className="font-display text-4xl tabular-nums">
+                <RollingNumber to={subtotal} mode="roll" trigger="load" duration={0.6} prefix="$" decimals={2} />
+              </span>
             </div>
             <p className="text-xs text-muted">Free returns within 30 days. Want a better price? Haggle with the shopkeeper and the deal lands here.</p>
             <Checkout

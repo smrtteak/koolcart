@@ -77,7 +77,7 @@ export default function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="font-hand text-2xl text-brand">everything you&apos;ve picked up</div>
+      <div className="eyebrow text-brand">everything you&apos;ve picked up</div>
       <h1 className="font-display text-5xl leading-none sm:text-6xl">Your orders</h1>
       <p className="mt-3 max-w-lg text-muted">
         Orders you pay for in this browser show up here. Bought on another device? Type its order number from the
@@ -90,7 +90,7 @@ export default function OrdersPage() {
           onChange={(e) => setFind(e.target.value)}
           placeholder="Order number, e.g. KC-4A97BFDA2A"
           aria-label="Order number"
-          className="min-w-0 flex-1 rounded-xl border-2 border-ink bg-white px-4 py-2.5 font-mono text-sm outline-none focus:bg-white"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-4 py-2.5 font-mono text-sm outline-none focus:bg-paper"
         />
         <button disabled={finding} className="btn-line shrink-0 rounded-xl px-4 text-sm disabled:opacity-50">
           {finding ? "Looking…" : "Find order"}
@@ -103,7 +103,7 @@ export default function OrdersPage() {
           [0, 1].map((i) => <div key={i} className="card h-36 animate-pulse rounded-[24px]" />)
         ) : orders.length === 0 ? (
           <div className="card rounded-[24px] p-8 text-center">
-            <div className="font-hand text-3xl">nothing here yet</div>
+            <div className="eyebrow">nothing here yet</div>
             <p className="mt-2 text-muted">When you buy something, it&apos;ll be waiting for you here.</p>
             <Link href="/" className="btn-ink mt-5 inline-block rounded-full px-5 py-2.5 text-sm font-semibold">
               Go shopping
@@ -119,7 +119,7 @@ export default function OrdersPage() {
                     <div className="font-mono text-sm">{o.id}</div>
                     <div className="text-xs text-muted">{when(o.capturedAt ?? o.createdAt)}</div>
                   </div>
-                  <span className={`sticker rounded-full px-3 font-hand text-base ${tint}`}>{label}</span>
+                  <span className={`sticker rounded-full px-3 eyebrow ${tint}`}>{label}</span>
                 </div>
 
                 <ul className="mt-4 divide-y divide-line border-y border-line">
@@ -142,7 +142,7 @@ export default function OrdersPage() {
                       : o.payment?.gateway === "paypal"
                         ? "Paid with PayPal"
                         : null}
-                    {o.negotiated && <span className="font-hand text-sm text-brand"> · haggled price</span>}
+                    {o.negotiated && <span className="eyebrow text-brand"> · haggled price</span>}
                   </div>
                   <div className="font-display text-2xl tabular-nums">{usd(o.total)}</div>
                 </div>
